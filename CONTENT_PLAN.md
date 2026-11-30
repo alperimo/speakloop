@@ -1,6 +1,6 @@
 # Speakloop launch content plan
 
-Current feed: 18 core YouTube clips plus one extra food clip (19 video practice cards), followed by six video-free Join In conversations. Five more clips are needed to reach the original 24-video launch target. The questions below use the creators' public titles/descriptions as context. Several Shorts have no captions, so the prompts avoid claiming details that metadata cannot confirm. Review the actual scene before publishing if a prompt depends on a specific visual moment.
+Current feed: 24 YouTube video practice cards plus six video-free Join In conversations. The questions use creator titles and descriptions as context; several Shorts have no captions, so the prompts avoid relying on unverified dialogue or fine visual details. Review the actual scene before publishing if a prompt depends on a specific visual moment.
 
 ## Curated core clips
 
@@ -31,25 +31,24 @@ Current feed: 18 core YouTube clips plus one extra food clip (19 video practice 
 | --- | --- | --- | --- |
 | React | A2 | Tommy Winkler — breakfast food hacks. “Which breakfast idea would you try?” | [Integrated](https://www.youtube.com/shorts/Gs36em6LjV8) |
 
-## Five clips to reach 24
+## Five additional clips
 
-These are the remaining slots. Short vertical videos with a clear scene or question work best; keep each under three minutes. The proposed split brings the video formats to seven Describe, eight React, and nine Respond prompts.
+These complete the 24-video feed and bring the formats to seven Describe, eight React, and nine Respond prompts.
 
-| Slot | Format | Suggested topic | Example speaking prompt |
+| # | Format · level | Video and speaking prompt | Link |
 | --- | --- | --- | --- |
-| 20 | Describe | A simple everyday process or craft | “What is happening, step by step?” |
-| 21 | Describe | A place, room, or outdoor scene | “What details make this place memorable?” |
-| 22 | React | A relatable opinion or social habit | “Do you agree? Why or why not?” |
-| 23 | Respond | A direct question or choice for the viewer | “What would you choose, and why?” |
-| 24 | Respond | A short everyday roleplay or useful situation | “What would you say in this situation?” |
-
-For each slot, send a Shorts link and optionally add what happens in the clip, the format, level, or a specific speaking question. The link-submission template below is enough if you want us to shape the prompt from the video context.
+| 20 | Describe · B1 | Sam Culley — Ullswater Way hike. “Would you try this hiking route?” | [Integrated](https://www.youtube.com/shorts/JagviIJdayU) |
+| 21 | Describe · A2 | Crisis Critters — tiny Japanese house transformation. “What makes this tiny home work?” | [Integrated](https://www.youtube.com/shorts/1xSSAcdSL6A) |
+| 22 | React · B1 | Easy Languages — New Yorkers share what they like about their city. “Which answer do you agree with most?” | [Integrated; landscape](https://www.youtube.com/watch?v=AmlF6xq2SaQ) |
+| 23 | Respond · B1 | Billionaires Mony — adventure and nature short. “Where would you like to explore?” | [Integrated](https://www.youtube.com/shorts/nUBCDS_htqQ) |
+| 24 | Respond · A2 | Jonny RaZeR — food “would you rather.” “Which food would you choose?” | [Integrated](https://www.youtube.com/shorts/VU3A3wqgnHg) |
 
 ## Alternatives reviewed
 
-- For #05, selected the 20-second Zion Narrows clip (`XgjxgJG637c`) over the 70-second Lake District hike (`JagviIJdayU`) to keep the swipe practice short.
-- For #06, selected the 10-second tiny-room makeover (`RG3A3EzgWco`) over the 17-second smallest-house clip (`1xSSAcdSL6A`); both cover small-space design.
-- For #17, selected the family-trip clip (`0FGVpMvhhIA`) over the loosely titled adventure clip (`nUBCDS_htqQ`) because it better supports the personal-memory question.
+- #05 uses the 20-second Zion Narrows clip; the 70-second Lake District hike is a separate Describe card.
+- #06 uses the 10-second tiny-room makeover; the 17-second tiny Japanese house is a second, related Describe card.
+- #17 uses the family-trip clip; the loosely titled adventure clip gets a broad, low-assumption Respond prompt.
+- The Easy Languages New York video is the one landscape clip in the feed and exercises the horizontal player layout. Its 2:56 runtime stays under the three-minute target.
 
 ## Video notes
 
