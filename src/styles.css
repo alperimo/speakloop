@@ -2365,3 +2365,64 @@ body {
   color: #30312c;
   border-color: #c8c8c0;
 }
+
+/* A collapsed prompt should leave only the conversation controls visible. */
+.challenge-content:has(.prompt-copy-hidden) {
+  padding-top: 10px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.challenge-content:has(.prompt-copy-hidden) .challenge-heading {
+  min-height: 0;
+}
+.challenge-content:has(.prompt-copy-hidden) .practice-controls {
+  min-height: 68px;
+  margin-top: 5px;
+}
+.challenge-content:has(.prompt-copy-hidden) .mic-caption {
+  margin-top: 2px;
+}
+.prompt-toggle {
+  position: relative;
+  flex-basis: 44px;
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  opacity: 0.76;
+}
+.prompt-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid #ffffff22;
+  border-radius: 50%;
+  background: #1118;
+  transition: background 140ms ease;
+}
+.prompt-toggle svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+.prompt-toggle:hover::before,
+.prompt-toggle:focus-visible::before {
+  background: #ffffff1a;
+}
+.app-shell[data-theme="light"] .prompt-toggle::before {
+  border-color: #0000001c;
+  background: #fafaf4d9;
+}
+.app-shell[data-theme="light"] .prompt-toggle:hover::before,
+.app-shell[data-theme="light"] .prompt-toggle:focus-visible::before {
+  background: #ffffff;
+}
+@media (max-width: 760px) {
+  .challenge-content:has(.prompt-copy-hidden) {
+    padding-top: 7px;
+    padding-bottom: calc(9px + env(safe-area-inset-bottom));
+  }
+  .challenge-content:has(.prompt-copy-hidden) .practice-controls {
+    min-height: 64px;
+    margin-top: 2px;
+  }
+}
