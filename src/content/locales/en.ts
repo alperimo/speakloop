@@ -137,6 +137,8 @@ export const en = {
     feedback: "The feedback could not be read. Try once more.",
     appCheck:
       "We couldn’t verify this browser. Refresh the page after checking its App Check setup, then try again.",
+    appCheckLocal:
+      "Firebase rejected this local app check. Add the debug token shown in this browser’s console to Speakloop Web under App Check → Apps → Manage debug tokens, then reload.",
     suggestions: "The suggestions could not be read. Try once more.",
     youtube: "YouTube player unavailable.",
   },

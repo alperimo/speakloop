@@ -16,7 +16,7 @@ The feed and conversation UI work without Firebase. This workspace has Speakloop
 
 1. In the existing Speakloop Firebase project, enable Firebase AI Logic with the Gemini Developer API.
 2. Create a score-based reCAPTCHA Enterprise Web key restricted to `speakloop.web.app`, add its public site key to `.env.local`, and register that same key for the Speakloop Web app under App Check.
-3. For local development only, keep `VITE_FIREBASE_APPCHECK_DEBUG=true`, start the app, and allowlist that browser profile's debug token in Firebase Console. Debug tokens differ between browser profiles and origins. Never commit a token or `.env.local`.
+3. For local development only, keep `VITE_FIREBASE_APPCHECK_DEBUG=true`, start the app, and allowlist the debug token used by this build in Firebase Console. This workspace has a fixed local token in ignored `.env.development.local`; if you remove it, each browser profile gets its own generated token. Never commit a token or `.env.local`.
 4. AI monitoring is optional. Firebase AI Logic requires App Check, so the production provider must validate before cloud requests can work.
 5. Use desktop Chrome 139+ with the Prompt API and Gemini Nano model available to exercise on-device inference. The first model download may take several minutes. Select Smart mode to try on-device first with cloud fallback, On-device only to require local inference, or Cloud mode to require cloud inference.
 
@@ -47,4 +47,4 @@ The deployed app loads and a production Cloud mode AI request has succeeded afte
 
 ## License
 
-Original application code is licensed under Apache-2.0. Third-party packages and media remain under their respective licenses.
+Original application code is licensed under the [Apache License 2.0](LICENSE). Third-party packages and media remain under their respective licenses.

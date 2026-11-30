@@ -554,7 +554,9 @@ function App() {
       setFeedbackError(
         error instanceof Error &&
           /app check|appcheck|invalid.*token/i.test(error.message)
-          ? en.errors.appCheck
+          ? import.meta.env.DEV
+            ? en.errors.appCheckLocal
+            : en.errors.appCheck
           : error instanceof Error
             ? error.message
             : en.feedback.unavailable,
