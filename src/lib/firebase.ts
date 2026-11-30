@@ -8,6 +8,7 @@ import {
   getGenerativeModel,
   GoogleAIBackend,
   InferenceMode,
+  ResponseModality,
   Schema,
 } from "firebase/ai";
 import { en } from "../content/locales/en";
@@ -44,6 +45,71 @@ if (app && env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
 export const appCheckConfigured = appCheckReady;
 export type InferenceModeName = "hybrid" | "device" | "cloud";
 
+const speechCache = new Map<string, Promise<string>>();
+
+/** Generate a short character line as natural speech through Firebase AI Logic. */
+export async function synthesizeSpeech(
+  text: string,
+  voiceName: string,
+  style: string,
+): Promise<string> {
+  if (!app || !appCheckReady) throw new Error(en.errors.setup);
+  const cacheKey = `${voiceName}:${style}:${text}`;
+  const cached = speechCache.get(cacheKey);
+  if (cached) return cached;
+
+  const request = (async () => {
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    const model = getGenerativeModel(ai, {
+      model: aiConfig.speechModel,
+      generationConfig: {
+        responseModalities: [ResponseModality.AUDIO],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+          languageCode: "en-US",
+        },
+      },
+    });
+    // speechMetadata is supported by the TTS endpoint, but is not yet exposed
+    // in the installed Firebase Web SDK's TextPart type.
+    const part = { text, speechMetadata: { style } };
+    const result = await model.generateContent([part] as never, {
+      timeout: 25_000,
+    });
+    const audioPart = result.response
+      .inlineDataParts()
+      ?.find((item) => item.inlineData.mimeType.startsWith("audio/"));
+    if (!audioPart) throw new Error("Speech audio was not returned.");
+    const binary = atob(audioPart.inlineData.data);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1)
+      bytes[index] = binary.charCodeAt(index);
+    return URL.createObjectURL(
+      new Blob([bytes], { type: audioPart.inlineData.mimeType }),
+    );
+  })();
+
+  speechCache.set(cacheKey, request);
+  try {
+    const url = await request;
+    while (speechCache.size > 24) {
+      const oldest = speechCache.keys().next().value;
+      if (!oldest) break;
+      const oldRequest = speechCache.get(oldest);
+      speechCache.delete(oldest);
+      if (oldest !== cacheKey && oldRequest) {
+        void oldRequest
+          .then((oldUrl) => URL.revokeObjectURL(oldUrl))
+          .catch(() => undefined);
+      }
+    }
+    return url;
+  } catch (error) {
+    speechCache.delete(cacheKey);
+    throw error;
+  }
+}
+
 function createModel(mode: InferenceModeName, responseSchema?: Schema) {
   if (!app) throw new Error(en.errors.setup);
   if (!appCheckReady) throw new Error(en.errors.setup);
@@ -65,7 +131,11 @@ function createModel(mode: InferenceModeName, responseSchema?: Schema) {
       },
     },
     ...(responseSchema
-      ? { onDeviceParams: { promptOptions: { responseConstraint: responseSchema } } }
+      ? {
+          onDeviceParams: {
+            promptOptions: { responseConstraint: responseSchema },
+          },
+        }
       : {}),
   });
 }

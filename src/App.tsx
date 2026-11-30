@@ -32,6 +32,7 @@ import {
   generateFeedback,
   generateHelp,
   warmDeviceModel,
+  synthesizeSpeech,
   type Feedback,
   type HelpSuggestions,
   type InferenceModeName,
@@ -105,14 +106,12 @@ function App() {
       ? (saved as LevelPreference)
       : learningConfig.defaultLevel;
   });
-  const [autoLevel, setAutoLevel] = useState<LearnerLevel>(
-    () => {
-      const saved = localStorage.getItem("speakloop-auto-level");
-      return learnerLevels.includes(saved as LearnerLevel)
-        ? (saved as LearnerLevel)
-        : learningConfig.autoStartingLevel;
-    },
-  );
+  const [autoLevel, setAutoLevel] = useState<LearnerLevel>(() => {
+    const saved = localStorage.getItem("speakloop-auto-level");
+    return learnerLevels.includes(saved as LearnerLevel)
+      ? (saved as LearnerLevel)
+      : learningConfig.autoStartingLevel;
+  });
   const [mode, setMode] = useState<Mode>(
     () => (localStorage.getItem("speakloop-mode") as Mode) || "hybrid",
   );
@@ -173,6 +172,10 @@ function App() {
   const cardRefs = useRef(new Map<number, HTMLElement>());
   const feedRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<BrowserRecognition | null>(null);
+  const friendAudioRef = useRef<HTMLAudioElement | null>(null);
+  const friendAudioCancelRef = useRef<(() => void) | null>(null);
+  const friendSpeechRunRef = useRef(0);
+  const playedOpeningIdsRef = useRef(new Set<string>());
   const hasScrolledFeedRef = useRef(false);
   const previousActiveIndexRef = useRef(0);
   const answeredChallengeIdsRef = useRef(new Set<string>());
@@ -236,7 +239,9 @@ function App() {
       deckIndex = previousChallenge
         ? visibleChallenges.reduce(
             (closestIndex, challenge, index) =>
-              Math.abs(levelRank(challenge.level) - levelRank(previousChallenge.level)) <
+              Math.abs(
+                levelRank(challenge.level) - levelRank(previousChallenge.level),
+              ) <
               Math.abs(
                 levelRank(visibleChallenges[closestIndex].level) -
                   levelRank(previousChallenge.level),
@@ -303,8 +308,7 @@ function App() {
   useEffect(() => {
     if (activeChallengeIdRef.current === (activeChallenge?.id ?? null)) return;
     activeChallengeIdRef.current = activeChallenge?.id ?? null;
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setSpeakingCharacterId(null);
+    cancelFriendSpeech();
     permissionRequestIdRef.current += 1;
     setRequestingMicId(null);
     if (recognitionChallengeIdRef.current !== activeChallenge?.id) {
@@ -328,6 +332,28 @@ function App() {
     setManualEntryId(null);
   }, [activeChallenge?.id]);
 
+  useEffect(() => {
+    if (
+      activeChallenge?.format !== "join" ||
+      !activeChallenge.openingDialogue?.length
+    )
+      return;
+    const visitId = `${activeChallenge.id}:${activeIndex}`;
+    if (playedOpeningIdsRef.current.has(visitId)) return;
+    playedOpeningIdsRef.current.add(visitId);
+    const openingTurns = activeChallenge.openingDialogue.map((line) => {
+      const character = activeChallenge.characters?.find(
+        (person) => person.id === line.speaker || person.name === line.speaker,
+      );
+      return {
+        speaker: character?.name ?? line.speaker,
+        speakerId: character?.id,
+        text: line.text,
+      };
+    });
+    void playFriendReplies(openingTurns, activeChallenge);
+  }, [activeChallenge?.id, activeIndex]);
+
   function setTranscriptValue(value: string) {
     transcriptRef.current = value;
     setTranscript(value);
@@ -335,8 +361,7 @@ function App() {
 
   async function beginRecording(challenge: Challenge) {
     if (requestingMicId) return;
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setSpeakingCharacterId(null);
+    cancelFriendSpeech();
     setFeedback(null);
     setFeedbackError("");
     setTranscriptValue("");
@@ -547,7 +572,7 @@ function App() {
         setTurns((existing) => [...existing, ...namedReplies]);
         setReviewItems((existing) => [...existing, result.feedback]);
         setFeedback(null);
-        namedReplies.forEach((reply) => speakAsFriend(reply, challenge));
+        void playFriendReplies(namedReplies, challenge);
       }
     } catch (error) {
       if (activeChallengeIdRef.current !== challenge.id) return;
@@ -566,8 +591,72 @@ function App() {
     }
   }
 
-  function speakAsFriend(reply: Turn, challenge: Challenge) {
-    if (!("speechSynthesis" in window)) return;
+  function cancelFriendSpeech() {
+    friendSpeechRunRef.current += 1;
+    friendAudioCancelRef.current?.();
+    friendAudioCancelRef.current = null;
+    friendAudioRef.current?.pause();
+    friendAudioRef.current = null;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeakingCharacterId(null);
+  }
+
+  async function playFriendReplies(replies: Turn[], challenge: Challenge) {
+    cancelFriendSpeech();
+    const runId = friendSpeechRunRef.current;
+    for (const reply of replies) {
+      if (friendSpeechRunRef.current !== runId) return;
+      const character = challenge.characters?.find(
+        (person) => person.id === reply.speakerId,
+      );
+      try {
+        if (mode === "device" || !character)
+          throw new Error("Use device voice");
+        const audioUrl = await synthesizeSpeech(
+          reply.text,
+          character.voice.modelVoice,
+          character.voice.style,
+        );
+        if (friendSpeechRunRef.current !== runId) return;
+        const audio = new Audio(audioUrl);
+        friendAudioRef.current = audio;
+        await new Promise<void>((resolve, reject) => {
+          const finish = () => {
+            window.clearTimeout(timeout);
+            if (friendAudioCancelRef.current === finish)
+              friendAudioCancelRef.current = null;
+            resolve();
+          };
+          const timeout = window.setTimeout(
+            () => reject(new Error("Speech playback timed out.")),
+            30_000,
+          );
+          friendAudioCancelRef.current = finish;
+          audio.onplay = () => setSpeakingCharacterId(reply.speakerId ?? null);
+          audio.onended = finish;
+          audio.onerror = () => {
+            window.clearTimeout(timeout);
+            reject(new Error("Speech playback failed."));
+          };
+          void audio.play().catch((error: unknown) => {
+            window.clearTimeout(timeout);
+            reject(error);
+          });
+        });
+        if (friendAudioRef.current === audio) friendAudioRef.current = null;
+        if (friendSpeechRunRef.current === runId) setSpeakingCharacterId(null);
+      } catch {
+        if (friendSpeechRunRef.current !== runId) return;
+        friendAudioCancelRef.current = null;
+        friendAudioRef.current?.pause();
+        friendAudioRef.current = null;
+        await speakAsFriend(reply, challenge);
+      }
+    }
+  }
+
+  function speakAsFriend(reply: Turn, challenge: Challenge): Promise<void> {
+    if (!("speechSynthesis" in window)) return Promise.resolve();
     const character = challenge.characters?.find(
       (person) => person.id === reply.speakerId,
     );
@@ -589,10 +678,18 @@ function App() {
       voicePattern.test(voice.name),
     );
     if (matchingVoice) utterance.voice = matchingVoice;
-    utterance.onstart = () => setSpeakingCharacterId(reply.speakerId ?? null);
-    utterance.onend = () => setSpeakingCharacterId(null);
-    utterance.onerror = () => setSpeakingCharacterId(null);
-    window.speechSynthesis.speak(utterance);
+    return new Promise((resolve) => {
+      utterance.onstart = () => setSpeakingCharacterId(reply.speakerId ?? null);
+      utterance.onend = () => {
+        setSpeakingCharacterId(null);
+        resolve();
+      };
+      utterance.onerror = () => {
+        setSpeakingCharacterId(null);
+        resolve();
+      };
+      window.speechSynthesis.speak(utterance);
+    });
   }
 
   function openHelp(challenge: Challenge) {

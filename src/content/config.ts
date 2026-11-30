@@ -11,5 +11,6 @@ export const learningConfig = {
 
 export const aiConfig = {
   defaultCloudModel: "gemini-3.5-flash-lite",
+  speechModel: "gemini-3.8-flash-lite-tts",
   maxOutputTokens: 350,
 } as const;

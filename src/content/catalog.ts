@@ -10,7 +10,13 @@ export type Character = {
   hair: string;
   shirt: string;
   avatar: string;
-  voice: { pitch: number; rate: number; gender: "female" | "male" };
+  voice: {
+    pitch: number;
+    rate: number;
+    gender: "female" | "male";
+    modelVoice: string;
+    style: string;
+  };
 };
 export type DialogueLine = { speaker: string; text: string };
 export type Challenge = {
@@ -100,7 +106,14 @@ const people: Record<string, Character> = {
     hair: "#654134",
     shirt: "#9b72c8",
     avatar: "/avatars/emma.webp?v=2",
-    voice: { pitch: 1.08, rate: 0.96, gender: "female" },
+    voice: {
+      pitch: 1.08,
+      rate: 0.96,
+      gender: "female",
+      modelVoice: "Kore",
+      style:
+        "Warm, natural, and friendly. Speak like a relaxed young adult chatting with close friends. Use gentle enthusiasm and conversational pacing.",
+    },
   },
   alex: {
     id: "alex",
@@ -112,7 +125,14 @@ const people: Record<string, Character> = {
     hair: "#302723",
     shirt: "#56795e",
     avatar: "/avatars/alex.webp?v=2",
-    voice: { pitch: 0.92, rate: 1.01, gender: "male" },
+    voice: {
+      pitch: 0.92,
+      rate: 1.01,
+      gender: "male",
+      modelVoice: "Puck",
+      style:
+        "Upbeat, natural, and easygoing. Speak like a relaxed young adult chatting with close friends, with light energy and conversational pacing.",
+    },
   },
   sophie: {
     id: "sophie",
@@ -124,7 +144,14 @@ const people: Record<string, Character> = {
     hair: "#342c44",
     shirt: "#6794c2",
     avatar: "/avatars/sophie.webp?v=2",
-    voice: { pitch: 1.18, rate: 1.02, gender: "female" },
+    voice: {
+      pitch: 1.18,
+      rate: 1.02,
+      gender: "female",
+      modelVoice: "Aoede",
+      style:
+        "Thoughtful, curious, and natural. Speak like a relaxed young adult chatting with close friends, with a warm tone and conversational pacing.",
+    },
   },
 };
 const friendGroup = Object.values(people);
@@ -193,9 +220,9 @@ export const challenges: Challenge[] = [
     level: "B1",
     topic: "Travel",
     title: "What could feel rewarding or challenging about solo travel?",
-    prompt: "Share one thing you would enjoy and one thing you would find difficult.",
-    context:
-      "A traveler shares how it felt to take a solo backpacking trip.",
+    prompt:
+      "Share one thing you would enjoy and one thing you would find difficult.",
+    context: "A traveler shares how it felt to take a solo backpacking trip.",
     image: photos.train,
     videoUrl: "https://www.youtube.com/shorts/TbJyu1Tyw6o",
     videoAspect: "portrait",
@@ -239,8 +266,7 @@ export const challenges: Challenge[] = [
     topic: "Living at home",
     title: "Would you rather move out or live at home?",
     prompt: "Choose one and tell us why.",
-    context:
-      "A short comparison explores moving out and living at home.",
+    context: "A short comparison explores moving out and living at home.",
     image: photos.home,
     videoUrl: "https://www.youtube.com/shorts/p3yKniOaHYo",
     videoAspect: "portrait",
@@ -427,8 +453,7 @@ export const challenges: Challenge[] = [
     topic: "Technology",
     title: "Does social media show real life?",
     prompt: "Compare what people post with everyday life.",
-    context:
-      "A short comedy contrasts social media with reality.",
+    context: "A short comedy contrasts social media with reality.",
     image: photos.city,
     videoUrl: "https://www.youtube.com/shorts/hVY6gXrdD7Y",
     videoAspect: "portrait",
@@ -513,8 +538,7 @@ export const challenges: Challenge[] = [
     topic: "Food",
     title: "Would you let a friend choose your dinner?",
     prompt: "Which meal would you try, and why?",
-    context:
-      "Friends order dinner for one another and compare the meals.",
+    context: "Friends order dinner for one another and compare the meals.",
     image: photos.food,
     videoUrl: "https://www.youtube.com/shorts/bkfX4Oa9xGI",
     videoAspect: "portrait",
