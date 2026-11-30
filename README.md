@@ -21,7 +21,7 @@ The feed and conversation UI work without a Firebase project. Add the Firebase w
 5. For local development only, set `VITE_FIREBASE_APPCHECK_DEBUG=true`, start the app, copy the generated debug token from the browser console, and allowlist it for the Firebase app.
 6. Use desktop Chrome 139+ with the Prompt API and Gemini Nano model available to exercise on-device inference. The first model download may take several minutes. Select Smart mode to try on-device first with cloud fallback, On-device only to require local inference, or Cloud mode to require cloud inference.
 
-The app initializes the device model after the user starts a speaking interaction and displays the inference source reported by Firebase AI Logic. It does not claim local speech recognition: browsers may process speech recognition remotely. The browser only returns recognized text to the app; raw recordings are not stored.
+The mic tap starts device-model preparation directly from the user's interaction, before the asynchronous microphone permission flow. The speaking timer still waits until speech recognition actually starts. Hybrid mode can fall back to cloud inference when the local model is unavailable or not ready; the app displays the inference source reported by Firebase AI Logic. It does not claim local speech recognition: browsers may process speech recognition remotely. The browser only returns recognized text to the app; raw recordings are not stored.
 
 ## Content
 
