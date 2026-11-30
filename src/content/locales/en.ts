@@ -103,7 +103,7 @@ export const en = {
     ],
     privacy:
       "Your browser turns speech into text and may process audio online. Speakloop sends the transcript for feedback and doesn’t save recordings.",
-    feedbackReady: "AI feedback is ready.",
+    feedbackReady: "AI feedback is ready to try.",
     feedbackUnavailable: "AI feedback isn’t available yet.",
   },
   recap: {
