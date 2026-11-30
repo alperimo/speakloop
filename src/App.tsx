@@ -174,6 +174,7 @@ function App() {
     setReviewItems([]);
     setJoinReviewOpen(false);
     setJoinSuggestions(null);
+    setModelProgress(null);
     setHintOpenId(null);
     setFeedback(null);
     setFeedbackError("");
@@ -210,6 +211,19 @@ function App() {
     if (!navigator.mediaDevices?.getUserMedia) {
       setMicMessage(en.speech.microphoneUnavailable);
       return;
+    }
+
+    // Start on-device model preparation inside the original tap, before the
+    // microphone permission promise can outlive Chrome's transient activation.
+    if (mode !== "cloud" && firebaseReady && appCheckConfigured) {
+      setModelProgress(0);
+      void warmDeviceModel(mode, (progress) => {
+        if (activeChallengeIdRef.current === challenge.id)
+          setModelProgress(progress);
+      }).catch(() => {
+        if (activeChallengeIdRef.current === challenge.id)
+          setModelProgress(null);
+      });
     }
 
     const permissionRequestId = ++permissionRequestIdRef.current;
@@ -252,12 +266,6 @@ function App() {
       }
       setRequestingMicId(null);
       setRecordingId(challenge.id);
-      if (mode !== "cloud" && firebaseReady) {
-        setModelProgress(0);
-        void warmDeviceModel(mode, setModelProgress).catch(() =>
-          setModelProgress(null),
-        );
-      }
     };
     recognition.onend = () => {
       if (recognitionRef.current === recognition) {
