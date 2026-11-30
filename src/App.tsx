@@ -202,6 +202,7 @@ function App() {
     () => Array.from({ length: feedCycles }, () => visibleChallenges).flat(),
     [feedCycles, visibleChallenges],
   );
+  const previousVisibleChallengesRef = useRef(visibleChallenges);
   const activeChallenge =
     visibleChallenges[activeIndex % visibleChallenges.length];
   const activeChallengeIdRef = useRef<string | null>(
@@ -218,16 +219,21 @@ function App() {
   }, [autoLevel]);
   useEffect(() => {
     const activeId = activeChallengeIdRef.current;
+    const previousDeckLength = Math.max(
+      previousVisibleChallengesRef.current.length,
+      1,
+    );
+    const currentCycle = Math.floor(activeIndex / previousDeckLength);
     const matchingIndex = visibleChallenges.findIndex(
       (challenge) => challenge.id === activeId,
     );
 
-    let nextIndex = matchingIndex;
-    if (nextIndex < 0) {
+    let deckIndex = matchingIndex;
+    if (deckIndex < 0) {
       const previousChallenge = challenges.find(
         (challenge) => challenge.id === activeId,
       );
-      nextIndex = previousChallenge
+      deckIndex = previousChallenge
         ? visibleChallenges.reduce(
             (closestIndex, challenge, index) =>
               Math.abs(levelRank(challenge.level) - levelRank(previousChallenge.level)) <
@@ -242,6 +248,11 @@ function App() {
         : 0;
     }
 
+    const nextIndex = currentCycle * visibleChallenges.length + deckIndex;
+    previousVisibleChallengesRef.current = visibleChallenges;
+    setFeedCycles((cycles) =>
+      Math.max(cycles, Math.floor(nextIndex / visibleChallenges.length) + 1),
+    );
     previousActiveIndexRef.current = nextIndex;
     setActiveIndex(nextIndex);
     const nextChallenge = visibleChallenges[nextIndex];
@@ -252,7 +263,7 @@ function App() {
           ?.scrollIntoView({ behavior: "instant", block: "start" }),
       );
     }
-  }, [autoLevel, level]);
+  }, [autoLevel, filter, level]);
   useEffect(() => {
     localStorage.setItem("speakloop-mode", mode);
   }, [mode]);
@@ -628,7 +639,8 @@ function App() {
     }
     const previousIndex = previousActiveIndexRef.current;
     if (nextIndex !== previousIndex) {
-      const previousChallenge = visibleChallenges[previousIndex];
+      const previousChallenge =
+        visibleChallenges[previousIndex % visibleChallenges.length];
       if (
         previousChallenge &&
         !answeredChallengeIdsRef.current.has(previousChallenge.id)
@@ -679,6 +691,7 @@ function App() {
               className={filter === key ? "tab active" : "tab"}
               aria-pressed={filter === key}
               onClick={() => {
+                activeChallengeIdRef.current = null;
                 setFilter(key);
                 setActiveIndex(0);
                 setFeedCycles(1);
@@ -740,7 +753,7 @@ function App() {
               return (
                 <article
                   className="challenge-card"
-                  key={challenge.id}
+                  key={`${challenge.id}-${index}`}
                   ref={(element) => {
                     if (element) cardRefs.current.set(index, element);
                     else cardRefs.current.delete(index);
