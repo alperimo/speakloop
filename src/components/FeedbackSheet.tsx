@@ -6,6 +6,9 @@ import type { Feedback } from "../lib/firebase";
 function sentenceDiff(original: string, improved: string) {
   const before = original.match(/\s+|[^\s]+/g) ?? [];
   const after = improved.match(/\s+|[^\s]+/g) ?? [];
+  const sameSpokenWord = (left: string, right: string) =>
+    left.replace(/[\p{P}\p{S}]/gu, "").toLocaleLowerCase() ===
+    right.replace(/[\p{P}\p{S}]/gu, "").toLocaleLowerCase();
   const rows = before.length + 1;
   const columns = after.length + 1;
   const table = Array.from({ length: rows }, () =>
@@ -13,10 +16,9 @@ function sentenceDiff(original: string, improved: string) {
   );
   for (let i = before.length - 1; i >= 0; i -= 1) {
     for (let j = after.length - 1; j >= 0; j -= 1) {
-      table[i][j] =
-        before[i] === after[j]
-          ? table[i + 1][j + 1] + 1
-          : Math.max(table[i + 1][j], table[i][j + 1]);
+      table[i][j] = sameSpokenWord(before[i], after[j])
+        ? table[i + 1][j + 1] + 1
+        : Math.max(table[i + 1][j], table[i][j + 1]);
     }
   }
   const oldParts: { text: string; changed?: boolean }[] = [];
@@ -24,7 +26,11 @@ function sentenceDiff(original: string, improved: string) {
   let i = 0;
   let j = 0;
   while (i < before.length || j < after.length) {
-    if (i < before.length && j < after.length && before[i] === after[j]) {
+    if (
+      i < before.length &&
+      j < after.length &&
+      sameSpokenWord(before[i], after[j])
+    ) {
       oldParts.push({ text: before[i] });
       newParts.push({ text: after[j] });
       i += 1;
