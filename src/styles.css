@@ -2416,14 +2416,90 @@ body {
 .app-shell[data-theme="light"] .prompt-toggle:focus-visible::before {
   background: #ffffff;
 }
-.media-actions {
+.prompt-toggle {
+  margin: 0;
+}
+.prompt-actions {
+  display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   gap: 4px;
 }
-.prompt-toggle {
+.prompt-actions .prompt-toggle,
+.prompt-actions .prompt-save-control {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #d7d7d2;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  backdrop-filter: none;
+  opacity: 0.78;
 }
+.prompt-actions .prompt-toggle::before,
+.prompt-actions .prompt-save-control::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid #ffffff22;
+  border-radius: 50%;
+  background: #1118;
+  backdrop-filter: blur(7px);
+  transition: background 140ms ease;
+}
+.prompt-actions .prompt-toggle svg,
+.prompt-actions .prompt-save-control svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+.prompt-actions .prompt-toggle:hover::before,
+.prompt-actions .prompt-toggle:focus-visible::before,
+.prompt-actions .prompt-save-control:hover::before,
+.prompt-actions .prompt-save-control:focus-visible::before {
+  background: #ffffff1a;
+}
+.prompt-actions .prompt-save-control.saved {
+  color: var(--lime);
+}
+.app-shell[data-theme="light"] .prompt-actions .prompt-toggle,
+.app-shell[data-theme="light"] .prompt-actions .prompt-save-control {
+  color: #50514b;
+}
+.app-shell[data-theme="light"] .prompt-actions .prompt-save-control.saved {
+  color: #426816;
+}
+.app-shell[data-theme="light"] .prompt-actions .prompt-toggle::before,
+.app-shell[data-theme="light"] .prompt-actions .prompt-save-control::before {
+  border-color: #0000001c;
+  background: #fafaf4d9;
+}
+.app-shell[data-theme="light"] .prompt-actions .prompt-toggle:hover::before,
+.app-shell[data-theme="light"] .prompt-actions .prompt-toggle:focus-visible::before,
+.app-shell[data-theme="light"] .prompt-actions .prompt-save-control:hover::before,
+.app-shell[data-theme="light"] .prompt-actions .prompt-save-control:focus-visible::before {
+  background: #ffffff;
+}
+
+/* Keep the collapsed overlay sized to its controls instead of the full feed card. */
+.challenge-content:has(.prompt-copy-hidden) {
+  flex: 0 1 auto;
+  max-height: none;
+}
+
+.challenge-content:has(.prompt-copy-hidden) .practice-controls {
+  margin: 4px auto 0;
+  padding: 0;
+}
+
 @media (max-width: 760px) {
   .challenge-content:has(.prompt-copy-hidden) {
     padding-top: 7px;

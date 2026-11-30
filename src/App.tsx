@@ -782,36 +782,34 @@ function App() {
                       {challenge.format === "join" && (
                         <span className="live-tag">{en.join.label}</span>
                       )}
-                      <div className="media-actions">
-                        <button
-                          className={
-                            saved.includes(challenge.id)
-                              ? "media-icon saved"
-                              : "media-icon"
-                          }
-                          aria-label={
-                            saved.includes(challenge.id)
-                              ? en.action.removeSavedPrompt
-                              : en.action.savePrompt
-                          }
-                          aria-pressed={saved.includes(challenge.id)}
-                          onClick={() =>
-                            setSaved((items) =>
-                              items.includes(challenge.id)
-                                ? items.filter((id) => id !== challenge.id)
-                                : [...items, challenge.id],
-                            )
-                          }
-                        >
-                          <Bookmark
-                            size={18}
-                            fill={
-                              saved.includes(challenge.id)
-                                ? "currentColor"
-                                : "none"
-                            }
-                          />
-                        </button>
+                    </div>
+                    <div className="media-caption">
+                      <span className="topic-tag">{challenge.topic}</span>
+                    </div>
+                  </div>
+                  <div className="challenge-content">
+                    <div className="challenge-heading">
+                      <div
+                        id={`prompt-copy-${index}`}
+                        className={
+                          isPromptCollapsed
+                            ? "prompt-copy prompt-copy-hidden"
+                            : "prompt-copy"
+                        }
+                      >
+                        <div className="format-label">
+                          <span className={`format-dot ${challenge.format}`} />
+                          {challenge.format === "join"
+                            ? en.join.label
+                            : challenge.format.toUpperCase()}{" "}
+                          <i>·</i> {challenge.level}
+                        </div>
+                        <h3>{challenge.title}</h3>
+                        {challenge.format !== "join" && (
+                          <p>{challenge.prompt}</p>
+                        )}
+                      </div>
+                      <div className="prompt-actions">
                         {challenge.format !== "join" && (
                           <button
                             className="prompt-toggle"
@@ -843,33 +841,35 @@ function App() {
                             )}
                           </button>
                         )}
-                      </div>
-                    </div>
-                    <div className="media-caption">
-                      <span className="topic-tag">{challenge.topic}</span>
-                    </div>
-                  </div>
-                  <div className="challenge-content">
-                    <div className="challenge-heading">
-                      <div
-                        id={`prompt-copy-${index}`}
-                        className={
-                          isPromptCollapsed
-                            ? "prompt-copy prompt-copy-hidden"
-                            : "prompt-copy"
-                        }
-                      >
-                        <div className="format-label">
-                          <span className={`format-dot ${challenge.format}`} />
-                          {challenge.format === "join"
-                            ? en.join.label
-                            : challenge.format.toUpperCase()}{" "}
-                          <i>·</i> {challenge.level}
-                        </div>
-                        <h3>{challenge.title}</h3>
-                        {challenge.format !== "join" && (
-                          <p>{challenge.prompt}</p>
-                        )}
+                        <button
+                          className={
+                            saved.includes(challenge.id)
+                              ? "media-icon prompt-save-control saved"
+                              : "media-icon prompt-save-control"
+                          }
+                          aria-label={
+                            saved.includes(challenge.id)
+                              ? en.action.removeSavedPrompt
+                              : en.action.savePrompt
+                          }
+                          aria-pressed={saved.includes(challenge.id)}
+                          onClick={() =>
+                            setSaved((items) =>
+                              items.includes(challenge.id)
+                                ? items.filter((id) => id !== challenge.id)
+                                : [...items, challenge.id],
+                            )
+                          }
+                        >
+                          <Bookmark
+                            size={16}
+                            fill={
+                              saved.includes(challenge.id)
+                                ? "currentColor"
+                                : "none"
+                            }
+                          />
+                        </button>
                       </div>
                     </div>
                     {challenge.format === "join" && (
