@@ -25,6 +25,7 @@ export const en = {
     helpShort: "Help me",
     finishSpeaking: "Finish speaking",
     startSpeaking: "Start speaking",
+    replayVideo: "Replay video",
     keepScrolling: "Keep scrolling",
     hearSentence: "Hear the sentence",
     tryAgain: "Try again",
@@ -134,6 +135,8 @@ export const en = {
     setup:
       "Speaking feedback isn’t available yet. Check the app setup in preferences.",
     feedback: "The feedback could not be read. Try once more.",
+    appCheck:
+      "We couldn’t verify this browser. Refresh the page after checking its App Check setup, then try again.",
     suggestions: "The suggestions could not be read. Try once more.",
     youtube: "YouTube player unavailable.",
   },

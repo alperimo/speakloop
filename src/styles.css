@@ -1652,6 +1652,25 @@ body {
   aspect-ratio: 16 / 9;
   transform: translateY(-50%);
 }
+.video-replay-button {
+  position: absolute;
+  z-index: 3;
+  top: 67px;
+  left: 15px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff50;
+  border-radius: 50%;
+  color: #fff;
+  background: #111b;
+  backdrop-filter: blur(8px);
+  animation: appear 0.16s ease;
+}
+.video-replay-button:hover {
+  background: #222d;
+}
 .media-top {
   z-index: 2;
   top: 19px;

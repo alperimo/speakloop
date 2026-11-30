@@ -552,7 +552,12 @@ function App() {
     } catch (error) {
       if (activeChallengeIdRef.current !== challenge.id) return;
       setFeedbackError(
-        error instanceof Error ? error.message : en.feedback.unavailable,
+        error instanceof Error &&
+          /app check|appcheck|invalid.*token/i.test(error.message)
+          ? en.errors.appCheck
+          : error instanceof Error
+            ? error.message
+            : en.feedback.unavailable,
       );
     } finally {
       setWorking(false);

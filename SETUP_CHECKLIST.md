@@ -7,7 +7,7 @@ This is the shared checklist for the few things that need your account, a decisi
 - [x] A separate Firebase project and Speakloop Web app exist. The web app configuration is already in the private, ignored `.env.local` file.
 - [x] The reCAPTCHA Enterprise site key is present in the ignored `.env.local` file. Its value stays private and is not printed or committed.
 - [x] A score-based reCAPTCHA Enterprise Web key is restricted to `speakloop.web.app`, registered to Speakloop Web in the correct Firebase project, and matches the private key in `.env.local`.
-- [ ] For local testing in the Codex in-app browser at `http://localhost:4173`, add the fixed debug token stored in ignored `.env.development.local` under **App Check → Apps → Manage debug tokens**. Your personal Chrome profile has a separate token. Do not commit tokens.
+- [ ] For local testing at `http://localhost:4173`, add the exact fixed debug token from ignored `.env.development.local` under **App Check → Apps → Manage debug tokens**. The app uses that fixed value instead of your personal Chrome profile’s separate token. Refresh after registering it. Do not commit tokens.
 - [x] Gemini Developer API is enabled (confirmed by the user).
 - [x] Keep the Firebase project on Spark with no Cloud Billing account attached for the no-charge setup. reCAPTCHA Essentials is free up to 10,000 assessments per organization per month; over quota, requests fail until reset. Gemini Developer API quotas are limited and model-specific. Do not switch to Agent Platform Gemini API if billing must stay off.
 - [x] AI monitoring is optional; it is not required for the successful test request.
@@ -28,8 +28,8 @@ Step-by-step details: [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
 
 ## Video links
 
-- [x] The 18 core video prompts are connected to YouTube Shorts. The previous horizontal New York clip was replaced by the supplied vertical Short.
-- [x] One extra breakfast Short is connected as an additional practice card.
+- [x] The 18 core video prompts and six additional video prompts are connected to YouTube: 23 Shorts plus the supplied 2:56 landscape New York interview.
+- [x] The five added slots use the supplied alternative hiking, tiny-home and adventure clips, the earlier Easy Languages video, and a short food “would you rather” clip.
 - [x] The video titles and descriptions were reviewed and the speaking prompts were adapted to the clip topics. Some clips do not have captions, so their prompts avoid relying on unverified dialogue or fine visual details.
 - [ ] During content review, confirm each creator allows embedding and check that its visuals match the prompt. Any clip with embedding disabled or a mismatch should be replaced or retitled.
 

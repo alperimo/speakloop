@@ -1,19 +1,28 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { en } from "../content/locales/en";
 
 type YouTubePlayer = {
   getVolume: () => number;
   isMuted: () => boolean;
   setVolume: (volume: number) => void;
+  getPlayerState: () => number;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  playVideo: () => void;
   unMute: () => void;
   mute: () => void;
   destroy: () => void;
 };
-type YouTubePlayerEvent = { target: YouTubePlayer };
+type YouTubePlayerEvent = { target: YouTubePlayer; data?: number };
 type YouTubeIframeApi = {
   Player: new (
     iframe: HTMLIFrameElement,
-    options: { events: { onReady: (event: YouTubePlayerEvent) => void } },
+    options: {
+      events: {
+        onReady: (event: YouTubePlayerEvent) => void;
+        onStateChange: (event: YouTubePlayerEvent) => void;
+      };
+    },
   ) => YouTubePlayer;
 };
 
@@ -80,6 +89,16 @@ export function YouTubeFrame({
   const duckedRef = useRef(ducked);
   const savedAudioRef = useRef<{ volume: number; muted: boolean } | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
+  const endedRef = useRef(false);
+  const [ended, setEnded] = useState(false);
+
+  function replayVideo(player = playerRef.current) {
+    if (!player) return;
+    player.seekTo(0, true);
+    player.playVideo();
+    endedRef.current = false;
+    setEnded(false);
+  }
 
   function fadeVolume(player: YouTubePlayer, from: number, to: number) {
     if (fadeTimerRef.current !== null)
@@ -119,8 +138,13 @@ export function YouTubeFrame({
   }
 
   useEffect(() => {
+    const justStartedSpeaking = ducked && !duckedRef.current;
     duckedRef.current = ducked;
-    if (playerRef.current) syncVolume(playerRef.current, ducked);
+    if (playerRef.current) {
+      syncVolume(playerRef.current, ducked);
+      if (justStartedSpeaking && endedRef.current)
+        replayVideo(playerRef.current);
+    }
   }, [ducked]);
 
   useEffect(() => {
@@ -137,6 +161,18 @@ export function YouTubeFrame({
               }
               playerRef.current = event.target;
               syncVolume(event.target, duckedRef.current);
+              if (duckedRef.current && endedRef.current)
+                replayVideo(event.target);
+            },
+            onStateChange: (event) => {
+              if (!mounted) return;
+              if (event.data === 0) {
+                endedRef.current = true;
+                setEnded(true);
+              } else if (event.data === 1) {
+                endedRef.current = false;
+                setEnded(false);
+              }
             },
           },
         });
@@ -157,13 +193,25 @@ export function YouTubeFrame({
   }, [src]);
 
   return (
-    <iframe
-      ref={iframeRef}
-      className={`youtube-frame ${aspect}`}
-      src={src}
-      title={title}
-      allow="autoplay; encrypted-media; picture-in-picture"
-      allowFullScreen
-    />
+    <>
+      <iframe
+        ref={iframeRef}
+        className={`youtube-frame ${aspect}`}
+        src={src}
+        title={title}
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowFullScreen
+      />
+      {ended && (
+        <button
+          className="video-replay-button"
+          aria-label={en.action.replayVideo}
+          title={en.action.replayVideo}
+          onClick={() => replayVideo()}
+        >
+          <RotateCcw size={17} />
+        </button>
+      )}
+    </>
   );
 }
