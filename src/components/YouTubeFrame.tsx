@@ -41,9 +41,13 @@ function loadYouTubeIframeApi() {
       'script[src="https://www.youtube.com/iframe_api"]',
     );
     if (existingScript) {
-      existingScript.addEventListener("error", () => reject(new Error(en.errors.youtube)), {
-        once: true,
-      });
+      existingScript.addEventListener(
+        "error",
+        () => reject(new Error(en.errors.youtube)),
+        {
+          once: true,
+        },
+      );
       return;
     }
 
@@ -75,18 +79,40 @@ export function YouTubeFrame({
   const playerRef = useRef<YouTubePlayer | null>(null);
   const duckedRef = useRef(ducked);
   const savedAudioRef = useRef<{ volume: number; muted: boolean } | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
+
+  function fadeVolume(player: YouTubePlayer, from: number, to: number) {
+    if (fadeTimerRef.current !== null)
+      window.clearInterval(fadeTimerRef.current);
+    const steps = 8;
+    let step = 0;
+    fadeTimerRef.current = window.setInterval(() => {
+      step += 1;
+      const progress = Math.min(step / steps, 1);
+      player.setVolume(Math.round(from + (to - from) * progress));
+      if (progress === 1 && fadeTimerRef.current !== null) {
+        window.clearInterval(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
+    }, 35);
+  }
 
   function syncVolume(player: YouTubePlayer, shouldDuck: boolean) {
     if (shouldDuck && !savedAudioRef.current) {
       const audio = { volume: player.getVolume(), muted: player.isMuted() };
       savedAudioRef.current = audio;
-      if (!audio.muted) player.setVolume(Math.round(audio.volume * 0.24));
+      if (!audio.muted)
+        fadeVolume(player, audio.volume, Math.round(audio.volume * 0.2));
       return;
     }
 
     if (!shouldDuck && savedAudioRef.current) {
       const audio = savedAudioRef.current;
-      player.setVolume(audio.volume);
+      if (fadeTimerRef.current !== null) {
+        window.clearInterval(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
+      if (!audio.muted) fadeVolume(player, player.getVolume(), audio.volume);
       if (audio.muted) player.mute();
       savedAudioRef.current = null;
     }
@@ -120,6 +146,10 @@ export function YouTubeFrame({
 
     return () => {
       mounted = false;
+      if (fadeTimerRef.current !== null) {
+        window.clearInterval(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
       playerRef.current?.destroy();
       playerRef.current = null;
       savedAudioRef.current = null;

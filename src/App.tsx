@@ -122,6 +122,9 @@ function App() {
   const [speakingCharacterId, setSpeakingCharacterId] = useState<string | null>(
     null,
   );
+  const [availableVoices, setAvailableVoices] = useState<
+    SpeechSynthesisVoice[]
+  >([]);
   const [joinReviewOpen, setJoinReviewOpen] = useState(false);
   const [reviewItems, setReviewItems] = useState<Feedback[]>([]);
   const [speakingSeconds, setSpeakingSeconds] = useState(0);
@@ -150,6 +153,15 @@ function App() {
   useEffect(() => {
     localStorage.setItem("speakloop-theme", theme);
   }, [theme]);
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const updateVoices = () =>
+      setAvailableVoices(window.speechSynthesis.getVoices());
+    updateVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", updateVoices);
+    return () =>
+      window.speechSynthesis.removeEventListener("voiceschanged", updateVoices);
+  }, []);
   useEffect(() => {
     if (!recordingId) return;
     const timer = window.setInterval(
@@ -312,6 +324,12 @@ function App() {
 
   async function submitTranscript(challenge: Challenge, spokenText: string) {
     if (!spokenText.trim()) return;
+    if (challenge.format === "join") {
+      setTurns((existing) => [
+        ...existing,
+        { speaker: en.join.yourTurn, text: spokenText, you: true },
+      ]);
+    }
     setWorking(true);
     setFeedbackError("");
     try {
@@ -346,7 +364,6 @@ function App() {
       );
       localStorage.setItem("speakloop-practice-count", String(count + 1));
       if (challenge.format === "join") {
-        const turn = { speaker: en.join.yourTurn, text: spokenText, you: true };
         const replies = result.feedback.replies.length
           ? result.feedback.replies
           : result.feedback.conversationReply
@@ -369,7 +386,7 @@ function App() {
             text: reply.text,
           };
         });
-        setTurns((existing) => [...existing, turn, ...namedReplies]);
+        setTurns((existing) => [...existing, ...namedReplies]);
         setReviewItems((existing) => [...existing, result.feedback]);
         setFeedback(null);
         namedReplies.forEach((reply) => speakAsFriend(reply, challenge));
@@ -392,15 +409,17 @@ function App() {
     utterance.lang = "en-US";
     utterance.pitch = character?.voice.pitch ?? 1;
     utterance.rate = character?.voice.rate ?? 1;
-    const englishVoices = window.speechSynthesis
-      .getVoices()
-      .filter((voice) => voice.lang.toLowerCase().startsWith("en"));
-    const characterIndex =
-      challenge.characters?.findIndex(
-        (person) => person.id === reply.speakerId,
-      ) ?? -1;
-    if (englishVoices.length && characterIndex >= 0)
-      utterance.voice = englishVoices[characterIndex % englishVoices.length];
+    const englishVoices = availableVoices.filter((voice) =>
+      voice.lang.toLowerCase().startsWith("en"),
+    );
+    const voicePattern =
+      character?.voice.gender === "female"
+        ? /female|woman|samantha|victoria|karen|moira|tessa|zira|jenny|aria|emma|ava|allison|susan|fiona|serena|kate|natasha|olivia/i
+        : /male|man|alex|daniel|david|fred|george|james|mark|guy|andrew|brian|tom|oliver|aaron|lee/i;
+    const matchingVoice = englishVoices.find((voice) =>
+      voicePattern.test(voice.name),
+    );
+    if (matchingVoice) utterance.voice = matchingVoice;
     utterance.onstart = () => setSpeakingCharacterId(reply.speakerId ?? null);
     utterance.onend = () => setSpeakingCharacterId(null);
     utterance.onerror = () => setSpeakingCharacterId(null);
@@ -602,6 +621,9 @@ function App() {
                         turns={turns}
                         activeSpeakerId={speakingCharacterId}
                         working={working}
+                        liveTranscript={
+                          recordingId === challenge.id ? transcript : ""
+                        }
                       />
                     )}
                     <div className="practice-controls">

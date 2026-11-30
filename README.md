@@ -10,13 +10,13 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The feed and conversation UI work without a Firebase project. Add the Firebase web app values and a reCAPTCHA v3 site key in `.env.local` to enable model feedback. Use a separate Firebase project for Speakloop.
+The feed and conversation UI work without a Firebase project. Add the Firebase web app values and a reCAPTCHA Enterprise site key in `.env.local` to enable model feedback. Use a separate Firebase project for Speakloop.
 
 ## Firebase AI Logic setup
 
 1. Create/register a Firebase web app in a separate project and enable Firebase AI Logic with the Gemini Developer API.
 2. Add the web app config to `.env.local` using `.env.example` as a template.
-3. Register a reCAPTCHA v3 key for Firebase App Check and set `VITE_FIREBASE_RECAPTCHA_SITE_KEY`.
+3. Register a reCAPTCHA Enterprise key for Firebase App Check and set `VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY`.
 4. In Firebase Console, confirm App Check enforcement for Firebase AI Logic. Never commit debug tokens or `.env.local`.
 5. For local development only, set `VITE_FIREBASE_APPCHECK_DEBUG=true`, start the app, copy the generated debug token from the browser console, and allowlist it for the Firebase app.
 6. Use desktop Chrome 139+ with the Prompt API and Gemini Nano model available to exercise on-device inference. The first model download may take several minutes. Select Smart mode to try on-device first with cloud fallback, On-device only to require local inference, or Cloud mode to require cloud inference.

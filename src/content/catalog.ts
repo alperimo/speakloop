@@ -7,7 +7,8 @@ export type Character = {
   skin: string;
   hair: string;
   shirt: string;
-  voice: { pitch: number; rate: number };
+  avatar: string;
+  voice: { pitch: number; rate: number; gender: "female" | "male" };
 };
 export type DialogueLine = { speaker: string; text: string };
 export type Challenge = {
@@ -86,7 +87,7 @@ const photos = {
   street:
     "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1500&q=85",
 };
-const people = {
+const people: Record<string, Character> = {
   emma: {
     id: "emma",
     name: "Emma",
@@ -96,7 +97,8 @@ const people = {
     skin: "#f1c1a6",
     hair: "#654134",
     shirt: "#9b72c8",
-    voice: { pitch: 1.08, rate: 0.96 },
+    avatar: "/avatars/emma.webp?v=2",
+    voice: { pitch: 1.08, rate: 0.96, gender: "female" },
   },
   alex: {
     id: "alex",
@@ -107,7 +109,8 @@ const people = {
     skin: "#d99a70",
     hair: "#302723",
     shirt: "#56795e",
-    voice: { pitch: 0.92, rate: 1.01 },
+    avatar: "/avatars/alex.webp?v=2",
+    voice: { pitch: 0.92, rate: 1.01, gender: "male" },
   },
   sophie: {
     id: "sophie",
@@ -118,7 +121,8 @@ const people = {
     skin: "#e9b18f",
     hair: "#342c44",
     shirt: "#6794c2",
-    voice: { pitch: 1.18, rate: 1.02 },
+    avatar: "/avatars/sophie.webp?v=2",
+    voice: { pitch: 1.18, rate: 1.02, gender: "female" },
   },
 };
 const friendGroup = Object.values(people);

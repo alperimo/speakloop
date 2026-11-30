@@ -1,5 +1,8 @@
 import { initializeApp, getApps } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+} from "firebase/app-check";
 import {
   getAI,
   getGenerativeModel,
@@ -23,13 +26,15 @@ export const firebaseReady = Boolean(
 );
 const app = firebaseReady ? (getApps()[0] ?? initializeApp(config)) : null;
 let appCheckReady = false;
-if (app && env.VITE_FIREBASE_RECAPTCHA_SITE_KEY) {
+if (app && env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
   if (env.DEV && env.VITE_FIREBASE_APPCHECK_DEBUG === "true")
     (
       self as typeof self & { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean }
     ).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
   initializeAppCheck(app, {
-    provider: new ReCaptchaV3Provider(env.VITE_FIREBASE_RECAPTCHA_SITE_KEY),
+    provider: new ReCaptchaEnterpriseProvider(
+      env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY,
+    ),
     isTokenAutoRefreshEnabled: true,
   });
   appCheckReady = true;

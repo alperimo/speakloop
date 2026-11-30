@@ -8,11 +8,13 @@ export function JoinConversation({
   turns,
   activeSpeakerId,
   working,
+  liveTranscript,
 }: {
   challenge: Challenge;
   turns: Turn[];
   activeSpeakerId: string | null;
   working: boolean;
+  liveTranscript: string;
 }) {
   const chatRef = useRef<HTMLDivElement | null>(null);
   const lines: Turn[] = [
@@ -34,7 +36,7 @@ export function JoinConversation({
       top: chatRef.current.scrollHeight,
       behavior: "smooth",
     });
-  }, [lines.length, working]);
+  }, [lines.length, working, liveTranscript]);
 
   return (
     <div className="join-chat">
@@ -83,6 +85,14 @@ export function JoinConversation({
             </div>
           </div>
         ))}
+        {liveTranscript.trim() && (
+          <div className="chat-line you live-draft" aria-live="polite">
+            <div className="chat-message">
+              <span className="speaker-name">{en.join.yourTurn}</span>
+              <p>{liveTranscript}</p>
+            </div>
+          </div>
+        )}
         {working && (
           <div className="chat-thinking" role="status">
             {en.join.thinking}
@@ -112,12 +122,18 @@ function CharacterAvatar({
       style={style}
       aria-hidden="true"
     >
-      <span className="avatar-hair" />
-      <span className="avatar-face">
-        <i />
-        <i />
-      </span>
-      <span className="avatar-body" />
+      {person?.avatar ? (
+        <img src={person.avatar} alt="" loading="lazy" />
+      ) : (
+        <>
+          <span className="avatar-hair" />
+          <span className="avatar-face">
+            <i />
+            <i />
+          </span>
+          <span className="avatar-body" />
+        </>
+      )}
     </span>
   );
 }
