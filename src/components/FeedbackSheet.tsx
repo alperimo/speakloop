@@ -1,5 +1,6 @@
 import { Lightbulb, Mic, Sparkles, Volume2 } from "lucide-react";
 import { en } from "../content/locales/en";
+import { learningConfig } from "../content/config";
 import type { Feedback } from "../lib/firebase";
 
 export function FeedbackSheet({
@@ -15,7 +16,7 @@ export function FeedbackSheet({
 }) {
   function speakText() {
     const utterance = new SpeechSynthesisUtterance(feedback.improved);
-    utterance.lang = "en-US";
+    utterance.lang = learningConfig.speechSynthesisLanguage;
     window.speechSynthesis.speak(utterance);
   }
 

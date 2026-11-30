@@ -5,12 +5,14 @@ This is the shared checklist for the few things that need your account, a decisi
 ## Firebase and App Check
 
 - [x] A separate Firebase project and Speakloop Web app exist. The web app configuration is already in the private, ignored `.env.local` file.
-- [ ] Sign in to the Google account that owns the Speakloop Firebase project in the open Console tab, then tell me when you're back. Do not send me your password or sign-in code.
-- [ ] Create a reCAPTCHA Enterprise **Web** key for the app's eventual public domain in Google Cloud Console. Share only its public **site key**, or paste it into `VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY` in `.env.local` yourself. Do not add `localhost` to this production key.
-- [ ] In Firebase Console → **App Check → Apps**, register the Speakloop Web app using that same key.
-- [ ] For local testing, leave `VITE_FIREBASE_APPCHECK_DEBUG=true`, open the local app, and allowlist the debug token shown in the browser console under **App Check → Apps → Manage debug tokens**. Keep the token private; don't send it or commit it.
-- [ ] In **App Check → APIs**, review Firebase AI Logic request metrics and enable enforcement once valid requests are arriving.
-- [ ] In **AI Logic**, make sure the Gemini Developer API is enabled for the project.
+- [x] The reCAPTCHA Enterprise site key is present in the ignored `.env.local` file. Its value stays private and is not printed or committed.
+- [x] A score-based reCAPTCHA Enterprise Web key is restricted to `speakloop.web.app`, registered to Speakloop Web in the correct Firebase project, and matches the private key in `.env.local`.
+- [ ] For local testing in the Codex in-app browser at `http://localhost:4173`, add the fixed debug token stored in ignored `.env.development.local` under **App Check → Apps → Manage debug tokens**. Your personal Chrome profile has a separate token. Do not commit tokens.
+- [x] Gemini Developer API is enabled (confirmed by the user).
+- [x] Keep the Firebase project on Spark with no Cloud Billing account attached for the no-charge setup. reCAPTCHA Essentials is free up to 10,000 assessments per organization per month; over quota, requests fail until reset. Gemini Developer API quotas are limited and model-specific. Do not switch to Agent Platform Gemini API if billing must stay off.
+- [x] AI monitoring is optional; it is not required for the successful test request.
+- [x] Firebase Hosting at `https://speakloop.web.app` loads.
+- [x] Production Cloud mode completed a Firebase AI Logic Join In suggestion request after App Check was corrected.
 
 You do **not** need to create or send a Gemini API key. Firebase AI Logic uses the Firebase project. Never share a service-account file, private key, reCAPTCHA secret, or App Check debug token. The reCAPTCHA Enterprise site key is the only new key the app needs from you.
 
@@ -22,11 +24,12 @@ Step-by-step details: [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
 
 ## Video links
 
-- [x] Two Shorts you sent are connected to Describe and Respond examples.
-- [ ] Send 16 more video links to reach the 18 video prompts planned for Describe, Opinions, and Respond. **YouTube Shorts links are preferred**; regular 16:9 YouTube links also work. Keep clips under three minutes and make sure embedding is enabled.
-- [ ] For each link, include the video title or a few words about what happens. If you already know them, also add a preferred format (`Describe`, `Opinions`, or `Respond`), learner level (`A1`–`B2`), and the question the learner should answer. If you only send links and a short description, I can choose the rest.
+- [x] The 18 core video prompts are connected to YouTube Shorts. The previous horizontal New York clip was replaced by the supplied vertical Short.
+- [x] One extra breakfast Short is connected as an additional practice card.
+- [x] The video titles and descriptions were reviewed and the speaking prompts were adapted to the clip topics. Some clips do not have captions, so their prompts avoid relying on unverified dialogue or fine visual details.
+- [ ] During content review, confirm each creator allows embedding and check that its visuals match the prompt. Any clip with embedding disabled or a mismatch should be replaced or retitled.
 
-Copy and fill this for each clip (a numbered list is fine):
+For future clips, use this format (a numbered list is fine):
 
 ```text
 YouTube link:
@@ -36,7 +39,7 @@ Level (optional):
 Speaking question (optional):
 ```
 
-Full 24-item map and topic balance: [CONTENT_PLAN.md](CONTENT_PLAN.md).
+Full video map, selected alternatives, and topic notes: [CONTENT_PLAN.md](CONTENT_PLAN.md).
 
 ## Join In
 
@@ -49,5 +52,5 @@ Current conversation input is turn-based: tap the mic, speak, then the AI friend
 ## Audio behavior while speaking
 
 - [x] A video keeps playing while you speak; it does not pause.
-- [x] After the browser grants microphone access and speech recognition starts, an audible YouTube video fades to 20% of its previous volume. When speaking stops, it fades back to the previous level. A muted video stays muted.
+- [x] Active YouTube videos autoplay with sound after the first feed interaction. Use YouTube’s built-in controls to mute the active clip. After microphone permission is granted and recognition starts, an audible video fades to 20% volume while the learner speaks, then returns to its earlier volume; a muted clip stays muted.
 - [x] Waiting for the microphone permission prompt does not start the timer or change video volume.

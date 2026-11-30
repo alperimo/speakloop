@@ -2,13 +2,11 @@
 
 This is the one-time setup needed to turn on live speaking feedback. You do not need to send a Gemini API key, a service-account file, a reCAPTCHA secret key, or an App Check debug token. Keep private values in Firebase Console or your local browser. The short list of anything still needed from you lives in [SETUP_CHECKLIST.md](SETUP_CHECKLIST.md).
 
-## 1. Create the Firebase web app
+## 1. Confirm the Firebase web app
 
-1. Open the [Firebase Console](https://console.firebase.google.com/) and create or choose the project for Speakloop.
-2. In **Project settings → General → Your apps**, add a **Web app** and copy its Firebase configuration.
-3. In **AI Logic**, choose **Get started** and select the **Gemini Developer API** provider.
+The Speakloop Firebase project and Web app already exist. The project display name is **Speakloop** and its internal project ID is `speakloop-hybrid-2026`. The web app configuration is already stored in the ignored `.env.local` file.
 
-The web app values are client configuration. Add them to a local `.env.local` file in the Speakloop project root, using the names below. The app only needs `API_KEY`, `PROJECT_ID`, and `APP_ID` to initialize, but copy the full web config when Firebase provides it.
+In the existing Firebase project, open **AI Logic** and confirm the **Gemini Developer API** provider is enabled. For a fresh clone or a different project, copy that project's Web app configuration into `.env.local` using `.env.example` as a template.
 
 ```dotenv
 VITE_FIREBASE_API_KEY=your-web-app-api-key
@@ -18,38 +16,52 @@ VITE_FIREBASE_APP_ID=your-web-app-id
 VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
 VITE_FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app
 VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY=your-recaptcha-enterprise-site-key
+VITE_FIREBASE_AI_MODEL=gemini-3.5-flash-lite
 VITE_FIREBASE_APPCHECK_DEBUG=true
 ```
 
-Do not replace `.env.example`; `.env.local` stays on this computer and is ignored by Git. Restart the dev server after changing it.
+`VITE_FIREBASE_AI_MODEL` is optional and can select a different supported Firebase AI Logic model. If omitted, Speakloop uses `gemini-3.5-flash-lite`. Do not replace `.env.example`; `.env.local` stays on this computer and is ignored by Git. Restart the dev server after changing it.
 
 ## 2. Set up App Check
 
 Firebase AI Logic needs App Check. The app uses the reCAPTCHA Enterprise web provider.
 
-1. In the [Google Cloud reCAPTCHA page](https://console.cloud.google.com/security/recaptcha), select the Speakloop project. If asked, enable the reCAPTCHA Enterprise API.
-2. Create a **Web** key for the production domain. Leave “Use checkbox challenge” off. Never add `localhost` to this production key.
-3. Put its **site key** in `VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY` in `.env.local`.
+1. In the [Google Cloud reCAPTCHA page](https://console.cloud.google.com/security/recaptcha), select the Speakloop project (`speakloop-hybrid-2026`). If asked, enable the reCAPTCHA Enterprise API.
+2. Confirm the key is a **score-based Web** key with “Use checkbox challenge” off. App Check only supports score-based reCAPTCHA keys. Its **Domain list** should include these hostnames (hostname only, with no `https://` or path):
+   - `speakloop.web.app` — the primary app address.
+
+   Never add `localhost` to this production key. Add another hostname only if the app is deployed there too.
+3. The site key is already in `VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY` in `.env.local`; keep it there and do not paste it into chat or commit it.
 4. In Firebase Console, open **App Check → Apps**, choose the Speakloop web app, and register it with the same reCAPTCHA Enterprise key.
-5. For local development, leave `VITE_FIREBASE_APPCHECK_DEBUG=true`. Open the app and add the debug token shown in the browser console under **App Check → Apps → Speakloop → Manage debug tokens**. Never send or commit this token.
-6. In **App Check → APIs**, check Firebase AI Logic request metrics first, then enable enforcement once requests are valid.
+5. For local development, set `VITE_FIREBASE_APPCHECK_DEBUG=true` in ignored `.env.development.local` and open the Vite dev URL shown in the terminal (this workspace currently uses `http://localhost:4173`). If `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` is set, keep it in the same file and add that exact value under **App Check → Apps → Speakloop → Manage debug tokens**. Otherwise, Firebase generates a token and prints it in that browser's console. Tokens are separate for each browser profile and origin; a token from your Chrome profile does not authorize the Codex browser. Keep tokens private and out of Git.
+6. **AI monitoring is optional.** It helps inspect cloud request metrics, but it is not required for requests to work. Firebase AI Logic now requires App Check, so the production provider must validate successfully.
 
-For a deployed app, set `VITE_FIREBASE_APPCHECK_DEBUG=false`, register the production domain with the matching provider, and use the production site key. Never ship a debug token.
+For a deployed app, set `VITE_FIREBASE_APPCHECK_DEBUG=false`, register the production domain with the matching provider, and use the production site key. Never ship a debug token. The Firebase project ID remains `speakloop-hybrid-2026`; Firebase uses it internally even though the public Hosting address and product name say Speakloop.
 
-## 3. What to send me
+## 3. Current verification status
 
-You can either fill `.env.local` yourself and tell me when it is ready, or send the **Firebase web app config values** and the **reCAPTCHA Enterprise site key** so I can put them in the local file. Do not send a reCAPTCHA secret key, service-account JSON file, private key, or debug token.
+The reCAPTCHA Enterprise site key is now present in the ignored `.env.local` file. Its value stays private and should not be pasted into chat or committed. The app loads locally and detects that App Check is configured, but that alone does not prove that Firebase accepts an App Check token.
 
-Then I can check the protected AI request in the app. On-device Gemini Nano testing needs desktop Chrome 139 or later with the on-device model available. On unsupported devices, **Smart mode** should use the cloud fallback; **On-device only** needs a supported device and downloaded model.
+The local dev server has `VITE_FIREBASE_APPCHECK_DEBUG=true`. Each browser profile and origin has a separate debug token. The Codex in-app browser token for `http://localhost:4173` is available in the current setup handoff; add it under **App Check → Apps → Speakloop Web → Manage debug tokens** only if you want local AI requests from that browser to work. Your personal Chrome token is separate.
+
+The original Enterprise key was owned by a different Google Cloud project, and the first replacement used an unsupported challenge-key type. Both issues are corrected: the reCAPTCHA Enterprise API is enabled in `speakloop-hybrid-2026`, a score-based Web key restricted to `speakloop.web.app` is registered for the Speakloop Web app, and the same key is stored in `.env.local`. A production Cloud mode request now passed App Check and returned generated Join In suggestions.
+
+The user confirmed that **Gemini Developer API** is enabled, matching the app's `GoogleAIBackend`. The Firebase project currently has no Cloud Billing account linked. The Gemini Developer API free tier can run without a payment method for eligible models/features, within its limited quota; AI monitoring is not a prerequisite. If billing is later linked, Developer API usage becomes pay-as-you-go. **Agent Platform Gemini API** requires billing. See [Firebase AI Logic pricing](https://firebase.google.com/docs/ai-logic/pricing).
+
+### Cost guardrail
+
+Keep this Firebase project on the no-cost **Spark** plan and do not attach a Cloud Billing account while we want to avoid charges. Enabling the Gemini Developer API or reCAPTCHA Enterprise API does not by itself attach billing. With billing disabled, reCAPTCHA Essentials includes up to **10,000 assessments per organization per calendar month**; requests above that limit return a quota error until the next month, rather than being billed. Gemini Developer API use on Spark has model-specific free quotas and rate limits; when those limits are reached, requests can fail or be throttled. Do not switch to Agent Platform Gemini API, which requires billing. See Google's current [reCAPTCHA billing limits](https://docs.cloud.google.com/recaptcha/docs/billing-information?hl=en) and [Firebase AI Logic pricing](https://firebase.google.com/docs/ai-logic/pricing). This protects these AI/App Check paths from billing; other Google Cloud projects or services must be considered separately.
+
+On-device Gemini Nano testing needs Firebase AI Logic SDK 12.5+, desktop Chrome 139+, and a downloaded, available Chrome model. Chrome downloads and keeps this model in the local Chrome profile; generation happens on the device. Google currently requires macOS 13+, 16 GB RAM and 4 CPU cores (or a supported GPU), plus 22 GB free on the volume containing the Chrome profile. The exact model download size changes and is shown in `chrome://on-device-internals`. M4 Pro performance is likely suitable if the Mac meets those RAM and storage requirements, but model availability must be checked in that Chrome profile. **Smart mode** tries local first and falls back to cloud, so a fallback can use cloud quota; choose **On-device only** for local generation. Nano is useful for short feedback and suggestions, but it is smaller and less capable than the cloud Gemini model. It does not power the Join In group chat as a multi-turn chat; that path uses cloud fallback when available.
 
 For **Join In**, do not send a YouTube link. Send a short situation or topic only if you want more group scenarios. Emma, Alex, and Sophie use natural-looking fictional portraits stored with the app; no portrait files are needed from you. Their replies are generated during the conversation, shown in the transcript, and spoken with character-matched browser voices. The active friend is highlighted. The starter lines are sample chat context, not prerecorded audio.
 
 ## 4. What is already wired up
 
-- **Smart mode:** Firebase AI Logic tries on-device text generation first and can fall back to the cloud model.
+- **Smart mode:** Firebase AI Logic tries on-device text generation first and can fall back to `gemini-3.5-flash-lite` in the cloud.
 - **On-device only:** requires Gemini Nano through Firebase AI Logic.
 - **Cloud mode:** sends the recognized transcript to Firebase AI Logic for feedback.
-- **App Check:** requests are not made until the Firebase app and App Check are configured.
+- **App Check:** cloud requests require a valid App Check token. A successful client-side setup flag only confirms initialization. Local debug tokens differ across browser profiles. Production Cloud mode has been exercised successfully after registering the score-based key.
 - **Speech input:** browser speech recognition supplies text to Speakloop; some browsers process recognition remotely. The app does not store raw audio.
 - **Video sound while speaking:** the video keeps playing. Once speech recognition actually starts, an audible YouTube clip fades to 20% of its previous volume, then fades back when speaking ends. A muted clip stays muted. Waiting for microphone permission does not start the timer or lower video sound.
 - **Join In voices:** generated reply text is read aloud by the browser's built-in speech voices. Speakloop prefers English voices that match the character's voice profile and adjusts pitch and pace. Available voices vary by device; there are no prerecorded voice clips.

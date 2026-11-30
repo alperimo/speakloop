@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
-  Check,
   CircleHelp,
-  Headphones,
+  ChevronDown,
+  ChevronUp,
   Lightbulb,
   LoaderCircle,
   Mic,
@@ -11,8 +11,6 @@ import {
   Settings2,
   Moon,
   Sun,
-  Sparkles,
-  X,
 } from "lucide-react";
 import {
   challenges,
@@ -21,6 +19,12 @@ import {
   type Challenge,
   type Format,
 } from "./content/catalog";
+import {
+  learnerLevels,
+  learningConfig,
+  type LearnerLevel,
+  type LevelPreference,
+} from "./content/config";
 import { en, formatLabels } from "./content/locales/en";
 import {
   appCheckConfigured,
@@ -35,6 +39,8 @@ import {
 import { YouTubeFrame } from "./components/YouTubeFrame";
 import { JoinConversation } from "./components/JoinConversation";
 import { FeedbackSheet } from "./components/FeedbackSheet";
+import { SettingsModal } from "./components/SettingsModal";
+import { ConversationReviewModal } from "./components/ConversationReviewModal";
 import type { Turn } from "./types/conversation";
 
 type Filter = "all" | Format;
@@ -61,7 +67,12 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => BrowserRecognition;
 };
 
-const modes = en.preferences.modes;
+const levelRank = (value: LearnerLevel) => learnerLevels.indexOf(value);
+function shiftLevel(value: LearnerLevel, amount: number): LearnerLevel {
+  return learnerLevels[
+    Math.max(0, Math.min(learnerLevels.length - 1, levelRank(value) + amount))
+  ];
+}
 
 function buildJoinHistory(challenge: Challenge, turns: Turn[]) {
   const cast = challenge.characters ?? [];
@@ -88,8 +99,19 @@ function buildJoinHistory(challenge: Challenge, turns: Turn[]) {
 
 function App() {
   const [filter, setFilter] = useState<Filter>("all");
-  const [level, setLevel] = useState(
-    () => localStorage.getItem("speakloop-level") ?? "B1",
+  const [level, setLevel] = useState<LevelPreference>(() => {
+    const saved = localStorage.getItem("speakloop-level-preference");
+    return saved === "auto" || learnerLevels.includes(saved as LearnerLevel)
+      ? (saved as LevelPreference)
+      : learningConfig.defaultLevel;
+  });
+  const [autoLevel, setAutoLevel] = useState<LearnerLevel>(
+    () => {
+      const saved = localStorage.getItem("speakloop-auto-level");
+      return learnerLevels.includes(saved as LearnerLevel)
+        ? (saved as LearnerLevel)
+        : learningConfig.autoStartingLevel;
+    },
   );
   const [mode, setMode] = useState<Mode>(
     () => (localStorage.getItem("speakloop-mode") as Mode) || "hybrid",
@@ -99,6 +121,10 @@ function App() {
     () => (localStorage.getItem("speakloop-theme") as Theme) || "dark",
   );
   const [activeIndex, setActiveIndex] = useState(0);
+  const [feedCycles, setFeedCycles] = useState(1);
+  const [collapsedPromptIndexes, setCollapsedPromptIndexes] = useState(
+    () => new Set<number>(),
+  );
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [requestingMicId, setRequestingMicId] = useState<string | null>(null);
   const [manualEntryId, setManualEntryId] = useState<string | null>(null);
@@ -117,7 +143,22 @@ function App() {
   const [helpLoadingId, setHelpLoadingId] = useState<string | null>(null);
   const [joinSuggestions, setJoinSuggestions] =
     useState<HelpSuggestions | null>(null);
-  const [saved, setSaved] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>(() => {
+    try {
+      const value: unknown = JSON.parse(
+        localStorage.getItem("speakloop-saved-prompts") ?? "[]",
+      );
+      const challengeIds = new Set(challenges.map((challenge) => challenge.id));
+      return Array.isArray(value)
+        ? value.filter(
+            (id): id is string =>
+              typeof id === "string" && challengeIds.has(id),
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  });
   const [turns, setTurns] = useState<Turn[]>([]);
   const [speakingCharacterId, setSpeakingCharacterId] = useState<string | null>(
     null,
@@ -127,15 +168,40 @@ function App() {
   >([]);
   const [joinReviewOpen, setJoinReviewOpen] = useState(false);
   const [reviewItems, setReviewItems] = useState<Feedback[]>([]);
+  const [joinSpeakingSeconds, setJoinSpeakingSeconds] = useState(0);
   const [speakingSeconds, setSpeakingSeconds] = useState(0);
-  const cardRefs = useRef(new Map<string, HTMLElement>());
+  const cardRefs = useRef(new Map<number, HTMLElement>());
   const feedRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<BrowserRecognition | null>(null);
+  const hasScrolledFeedRef = useRef(false);
+  const previousActiveIndexRef = useRef(0);
+  const answeredChallengeIdsRef = useRef(new Set<string>());
+  const skipStreakRef = useRef(0);
+  const successStreakRef = useRef(0);
+  const correctionStreakRef = useRef(0);
 
   const visibleChallenges = useMemo(() => {
-    if (filter === "all") return challenges;
-    return challenges.filter((item) => item.format === filter);
-  }, [filter]);
+    const byFormat =
+      filter === "all"
+        ? challenges
+        : challenges.filter((item) => item.format === filter);
+    const targetLevel = level === "auto" ? autoLevel : level;
+    const adapted = byFormat.filter(
+      (item) => levelRank(item.level) <= levelRank(targetLevel),
+    );
+    if (adapted.length) return adapted;
+
+    const easiestLevel = byFormat.reduce(
+      (easiest, item) =>
+        levelRank(item.level) < levelRank(easiest) ? item.level : easiest,
+      byFormat[0]?.level ?? targetLevel,
+    );
+    return byFormat.filter((item) => item.level === easiestLevel);
+  }, [filter, level, autoLevel]);
+  const feedChallenges = useMemo(
+    () => Array.from({ length: feedCycles }, () => visibleChallenges).flat(),
+    [feedCycles, visibleChallenges],
+  );
   const activeChallenge =
     visibleChallenges[activeIndex % visibleChallenges.length];
   const activeChallengeIdRef = useRef<string | null>(
@@ -145,14 +211,57 @@ function App() {
   const recognitionChallengeIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    localStorage.setItem("speakloop-level", level);
+    localStorage.setItem("speakloop-level-preference", level);
   }, [level]);
+  useEffect(() => {
+    localStorage.setItem("speakloop-auto-level", autoLevel);
+  }, [autoLevel]);
+  useEffect(() => {
+    const activeId = activeChallengeIdRef.current;
+    const matchingIndex = visibleChallenges.findIndex(
+      (challenge) => challenge.id === activeId,
+    );
+
+    let nextIndex = matchingIndex;
+    if (nextIndex < 0) {
+      const previousChallenge = challenges.find(
+        (challenge) => challenge.id === activeId,
+      );
+      nextIndex = previousChallenge
+        ? visibleChallenges.reduce(
+            (closestIndex, challenge, index) =>
+              Math.abs(levelRank(challenge.level) - levelRank(previousChallenge.level)) <
+              Math.abs(
+                levelRank(visibleChallenges[closestIndex].level) -
+                  levelRank(previousChallenge.level),
+              )
+                ? index
+                : closestIndex,
+            0,
+          )
+        : 0;
+    }
+
+    previousActiveIndexRef.current = nextIndex;
+    setActiveIndex(nextIndex);
+    const nextChallenge = visibleChallenges[nextIndex];
+    if (nextChallenge) {
+      requestAnimationFrame(() =>
+        cardRefs.current
+          .get(nextIndex)
+          ?.scrollIntoView({ behavior: "instant", block: "start" }),
+      );
+    }
+  }, [autoLevel, level]);
   useEffect(() => {
     localStorage.setItem("speakloop-mode", mode);
   }, [mode]);
   useEffect(() => {
     localStorage.setItem("speakloop-theme", theme);
   }, [theme]);
+  useEffect(() => {
+    localStorage.setItem("speakloop-saved-prompts", JSON.stringify(saved));
+  }, [saved]);
   useEffect(() => {
     if (!("speechSynthesis" in window)) return;
     const updateVoices = () =>
@@ -170,9 +279,21 @@ function App() {
     );
     return () => window.clearInterval(timer);
   }, [recordingId]);
+
+  function lowerAutoLevel() {
+    if (level !== "auto") return;
+    setAutoLevel((current) => shiftLevel(current, -1));
+  }
+
+  function raiseAutoLevel() {
+    if (level !== "auto") return;
+    setAutoLevel((current) => shiftLevel(current, 1));
+  }
   useEffect(() => {
     if (activeChallengeIdRef.current === (activeChallenge?.id ?? null)) return;
     activeChallengeIdRef.current = activeChallenge?.id ?? null;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeakingCharacterId(null);
     permissionRequestIdRef.current += 1;
     setRequestingMicId(null);
     if (recognitionChallengeIdRef.current !== activeChallenge?.id) {
@@ -184,6 +305,7 @@ function App() {
     }
     setTurns([]);
     setReviewItems([]);
+    setJoinSpeakingSeconds(0);
     setJoinReviewOpen(false);
     setJoinSuggestions(null);
     setModelProgress(null);
@@ -261,7 +383,7 @@ function App() {
     }
 
     const recognition = new SpeechRecognition();
-    recognition.lang = "en-US";
+    recognition.lang = learningConfig.speechRecognitionLanguage;
     recognition.interimResults = true;
     recognition.continuous = true;
     recognition.onresult = (event) => {
@@ -319,6 +441,8 @@ function App() {
       setEditingTranscript(true);
       return;
     }
+    if (challenge.format === "join")
+      setJoinSpeakingSeconds((total) => total + (speakingSeconds || 1));
     await submitTranscript(challenge, transcriptRef.current.trim());
   }
 
@@ -338,7 +462,7 @@ function App() {
       const result = await generateFeedback({
         mode,
         format: challenge.format,
-        level,
+        level: level === "auto" ? autoLevel : level,
         context: challenge.context,
         question: challenge.title,
         transcript: spokenText,
@@ -349,8 +473,28 @@ function App() {
           personality,
         })),
       });
+      if (activeChallengeIdRef.current !== challenge.id) return;
       setFeedback(result.feedback);
       setFeedbackSource(result.source);
+      answeredChallengeIdsRef.current.add(challenge.id);
+      skipStreakRef.current = 0;
+      if (level === "auto") {
+        if (result.feedback.hasError) {
+          correctionStreakRef.current += 1;
+          successStreakRef.current = 0;
+          if (correctionStreakRef.current >= 2) {
+            correctionStreakRef.current = 0;
+            lowerAutoLevel();
+          }
+        } else {
+          successStreakRef.current += 1;
+          correctionStreakRef.current = 0;
+          if (successStreakRef.current >= 2) {
+            successStreakRef.current = 0;
+            raiseAutoLevel();
+          }
+        }
+      }
       const seconds = speakingSeconds || 1;
       const total = Number(
         localStorage.getItem("speakloop-speaking-seconds") ?? 0,
@@ -392,6 +536,7 @@ function App() {
         namedReplies.forEach((reply) => speakAsFriend(reply, challenge));
       }
     } catch (error) {
+      if (activeChallengeIdRef.current !== challenge.id) return;
       setFeedbackError(
         error instanceof Error ? error.message : en.feedback.unavailable,
       );
@@ -406,17 +551,20 @@ function App() {
       (person) => person.id === reply.speakerId,
     );
     const utterance = new SpeechSynthesisUtterance(reply.text);
-    utterance.lang = "en-US";
+    utterance.lang = learningConfig.speechSynthesisLanguage;
     utterance.pitch = character?.voice.pitch ?? 1;
     utterance.rate = character?.voice.rate ?? 1;
-    const englishVoices = availableVoices.filter((voice) =>
-      voice.lang.toLowerCase().startsWith("en"),
+    const voiceLanguage = learningConfig.speechSynthesisLanguage
+      .split("-")[0]
+      .toLowerCase();
+    const languageVoices = availableVoices.filter((voice) =>
+      voice.lang.toLowerCase().startsWith(voiceLanguage),
     );
     const voicePattern =
       character?.voice.gender === "female"
         ? /female|woman|samantha|victoria|karen|moira|tessa|zira|jenny|aria|emma|ava|allison|susan|fiona|serena|kate|natasha|olivia/i
         : /male|man|alex|daniel|david|fred|george|james|mark|guy|andrew|brian|tom|oliver|aaron|lee/i;
-    const matchingVoice = englishVoices.find((voice) =>
+    const matchingVoice = languageVoices.find((voice) =>
       voicePattern.test(voice.name),
     );
     if (matchingVoice) utterance.voice = matchingVoice;
@@ -449,7 +597,7 @@ function App() {
     const history = buildJoinHistory(challenge, turns);
     void generateHelp({
       mode,
-      level,
+      level: level === "auto" ? autoLevel : level,
       context: challenge.context,
       question: challenge.title,
       history,
@@ -467,22 +615,55 @@ function App() {
   function updateActiveCard() {
     const feed = feedRef.current;
     if (!feed) return;
-    const nextIndex = Math.max(
-      0,
-      Math.min(
-        visibleChallenges.length - 1,
-        Math.round(feed.scrollTop / feed.clientHeight),
-      ),
-    );
+    hasScrolledFeedRef.current = true;
+    const feedTop = feed.getBoundingClientRect().top;
+    let nextIndex = activeIndex;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (const [index, card] of cardRefs.current) {
+      const distance = Math.abs(card.getBoundingClientRect().top - feedTop);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nextIndex = index;
+      }
+    }
+    const previousIndex = previousActiveIndexRef.current;
+    if (nextIndex !== previousIndex) {
+      const previousChallenge = visibleChallenges[previousIndex];
+      if (
+        previousChallenge &&
+        !answeredChallengeIdsRef.current.has(previousChallenge.id)
+      ) {
+        successStreakRef.current = 0;
+        if (
+          level === "auto" &&
+          levelRank(previousChallenge.level) >= levelRank(autoLevel)
+        ) {
+          skipStreakRef.current += 1;
+          if (skipStreakRef.current >= 2) {
+            skipStreakRef.current = 0;
+            correctionStreakRef.current = 0;
+            lowerAutoLevel();
+          }
+        }
+      }
+      previousActiveIndexRef.current = nextIndex;
+    }
     setActiveIndex(nextIndex);
+    const appendThreshold =
+      feedChallenges.length -
+      Math.min(3, Math.max(1, Math.floor(feedChallenges.length / 2)));
+    if (nextIndex >= appendThreshold) {
+      setFeedCycles((cycles) => cycles + 1);
+    }
   }
 
   function skipToNext() {
-    const next =
-      visibleChallenges[(activeIndex + 1) % visibleChallenges.length];
-    cardRefs.current
-      .get(next.id)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const nextIndex = activeIndex + 1;
+    requestAnimationFrame(() =>
+      cardRefs.current
+        .get(nextIndex)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
   }
 
   return (
@@ -496,9 +677,13 @@ function App() {
             <button
               key={key}
               className={filter === key ? "tab active" : "tab"}
+              aria-pressed={filter === key}
               onClick={() => {
                 setFilter(key);
                 setActiveIndex(0);
+                setFeedCycles(1);
+                previousActiveIndexRef.current = 0;
+                skipStreakRef.current = 0;
               }}
             >
               {formatLabels[key]}
@@ -533,36 +718,49 @@ function App() {
             ref={feedRef}
             onScroll={updateActiveCard}
           >
-            {visibleChallenges.map((challenge, index) => {
+            {feedChallenges.map((challenge, index) => {
               const isActive = index === activeIndex;
               const videoSrc =
                 challenge.format !== "join" && challenge.videoUrl && isActive
-                  ? getYoutubeEmbedUrl(challenge.videoUrl, activeIndex > 0)
+                  ? getYoutubeEmbedUrl(
+                      challenge.videoUrl,
+                      hasScrolledFeedRef.current,
+                    )
                   : undefined;
+              const videoAspect =
+                challenge.videoAspect ??
+                getYoutubeVideoAspect(challenge.videoUrl ?? "");
+              const hasVideo = Boolean(
+                challenge.videoUrl && challenge.format !== "join",
+              );
+              const shouldLoadPoster =
+                challenge.format !== "join" &&
+                !hasVideo &&
+                Math.abs(index - activeIndex) <= 2;
               return (
                 <article
                   className="challenge-card"
                   key={challenge.id}
                   ref={(element) => {
-                    if (element) cardRefs.current.set(challenge.id, element);
-                    else cardRefs.current.delete(challenge.id);
+                    if (element) cardRefs.current.set(index, element);
+                    else cardRefs.current.delete(index);
                   }}
                   data-index={index}
                 >
                   <div
                     className="media-stage"
                     style={{
-                      backgroundImage: `url("${challenge.image}")`,
+                      backgroundColor: hasVideo ? "#111" : undefined,
+                      backgroundImage: shouldLoadPoster
+                        ? `url("${challenge.image}")`
+                        : "none",
                     }}
                   >
                     {videoSrc ? (
                       <YouTubeFrame
                         src={videoSrc}
                         title={challenge.title}
-                        aspect={
-                          challenge.videoAspect ??
-                          getYoutubeVideoAspect(challenge.videoUrl ?? "")
-                        }
+                        aspect={videoAspect}
                         ducked={recordingId === challenge.id}
                       />
                     ) : null}
@@ -570,30 +768,37 @@ function App() {
                       {challenge.format === "join" && (
                         <span className="live-tag">{en.join.label}</span>
                       )}
-                      <button
-                        className={
-                          saved.includes(challenge.id)
-                            ? "media-icon saved"
-                            : "media-icon"
-                        }
-                        aria-label={en.action.savePrompt}
-                        onClick={() =>
-                          setSaved((items) =>
-                            items.includes(challenge.id)
-                              ? items.filter((id) => id !== challenge.id)
-                              : [...items, challenge.id],
-                          )
-                        }
-                      >
-                        <Bookmark
-                          size={18}
-                          fill={
+                      <div className="media-actions">
+                        <button
+                          className={
                             saved.includes(challenge.id)
-                              ? "currentColor"
-                              : "none"
+                              ? "media-icon saved"
+                              : "media-icon"
                           }
-                        />
-                      </button>
+                          aria-label={
+                            saved.includes(challenge.id)
+                              ? en.action.removeSavedPrompt
+                              : en.action.savePrompt
+                          }
+                          aria-pressed={saved.includes(challenge.id)}
+                          onClick={() =>
+                            setSaved((items) =>
+                              items.includes(challenge.id)
+                                ? items.filter((id) => id !== challenge.id)
+                                : [...items, challenge.id],
+                            )
+                          }
+                        >
+                          <Bookmark
+                            size={18}
+                            fill={
+                              saved.includes(challenge.id)
+                                ? "currentColor"
+                                : "none"
+                            }
+                          />
+                        </button>
+                      </div>
                     </div>
                     <div className="media-caption">
                       <span className="topic-tag">{challenge.topic}</span>
@@ -601,7 +806,13 @@ function App() {
                   </div>
                   <div className="challenge-content">
                     <div className="challenge-heading">
-                      <div className="prompt-copy">
+                      <div
+                        className={
+                          collapsedPromptIndexes.has(index)
+                            ? "prompt-copy prompt-copy-hidden"
+                            : "prompt-copy"
+                        }
+                      >
                         <div className="format-label">
                           <span className={`format-dot ${challenge.format}`} />
                           {challenge.format === "join"
@@ -614,6 +825,36 @@ function App() {
                           <p>{challenge.prompt}</p>
                         )}
                       </div>
+                      {challenge.format !== "join" && (
+                        <button
+                          className="prompt-toggle"
+                          aria-label={
+                            collapsedPromptIndexes.has(index)
+                              ? en.action.showPrompt
+                              : en.action.hidePrompt
+                          }
+                          aria-expanded={!collapsedPromptIndexes.has(index)}
+                          title={
+                            collapsedPromptIndexes.has(index)
+                              ? en.action.showPrompt
+                              : en.action.hidePrompt
+                          }
+                          onClick={() =>
+                            setCollapsedPromptIndexes((current) => {
+                              const next = new Set(current);
+                              if (next.has(index)) next.delete(index);
+                              else next.add(index);
+                              return next;
+                            })
+                          }
+                        >
+                          {collapsedPromptIndexes.has(index) ? (
+                            <ChevronUp size={18} />
+                          ) : (
+                            <ChevronDown size={18} />
+                          )}
+                        </button>
+                      )}
                     </div>
                     {challenge.format === "join" && (
                       <JoinConversation
@@ -658,7 +899,7 @@ function App() {
                           className="review-link"
                           onClick={() => setJoinReviewOpen(true)}
                         >
-                          End &amp; review
+                          {en.action.endReview}
                         </button>
                       )}
                     </div>
@@ -738,7 +979,7 @@ function App() {
                         manualEntryId === challenge.id) && (
                         <div className="transcript-editor">
                           <label htmlFor={`transcript-${challenge.id}`}>
-                            Your words
+                            {en.transcript.label}
                           </label>
                           <textarea
                             id={`transcript-${challenge.id}`}
@@ -803,161 +1044,26 @@ function App() {
                 </article>
               );
             })}
-            <div className="end-of-feed">
-              <span className="end-mark">↗</span>
-              <strong>{en.endOfFeed.title}</strong>
-              <p>{en.endOfFeed.prompt}</p>
-              <button
-                className="text-button"
-                onClick={() =>
-                  cardRefs.current
-                    .get(visibleChallenges[0].id)
-                    ?.scrollIntoView({ behavior: "smooth" })
-                }
-              >
-                {en.action.backToBeginning}
-              </button>
-            </div>
           </div>
         </section>
       </main>
       {settingsOpen && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSettingsOpen(false);
-          }}
-        >
-          <section
-            className="settings-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="settings-title"
-          >
-            <div className="modal-head">
-              <div>
-                <h2 id="settings-title">{en.preferences.title}</h2>
-              </div>
-              <button
-                className="icon-button"
-                onClick={() => setSettingsOpen(false)}
-                aria-label={en.action.closeSettings}
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <label className="setting-label">{en.preferences.level}</label>
-            <div className="level-options">
-              {["A1", "A2", "B1", "B2"].map((value) => (
-                <button
-                  key={value}
-                  className={
-                    level === value ? "level-option chosen" : "level-option"
-                  }
-                  onClick={() => setLevel(value)}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
-            <label className="setting-label">{en.preferences.feedback}</label>
-            <div className="mode-options">
-              {modes.map((item) => (
-                <button
-                  key={item.id}
-                  className={
-                    mode === item.id ? "mode-option chosen" : "mode-option"
-                  }
-                  onClick={() => setMode(item.id)}
-                >
-                  <span className="radio-dot" />
-                  <span>
-                    <strong>{item.title}</strong>
-                    <small>{item.detail}</small>
-                  </span>
-                  {mode === item.id && <Check size={17} />}
-                </button>
-              ))}
-            </div>
-            <div className="settings-foot">
-              <span className="privacy-symbol">
-                <Headphones size={17} />
-              </span>
-              <div className="settings-copy">
-                <p>{en.preferences.privacy}</p>
-                <p className="settings-readiness">
-                  {firebaseReady && appCheckConfigured
-                    ? en.preferences.feedbackReady
-                    : en.preferences.feedbackUnavailable}
-                </p>
-              </div>
-            </div>
-            <button
-              className="modal-done"
-              onClick={() => setSettingsOpen(false)}
-            >
-              {en.action.done}
-            </button>
-          </section>
-        </div>
+        <SettingsModal
+          level={level}
+          autoLevel={autoLevel}
+          mode={mode}
+          onLevelChange={setLevel}
+          onModeChange={setMode}
+          onClose={() => setSettingsOpen(false)}
+        />
       )}
       {joinReviewOpen && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setJoinReviewOpen(false);
-          }}
-        >
-          <section
-            className="settings-modal review-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="review-title"
-          >
-            <div className="modal-head">
-              <div>
-                <span className="eyebrow">{en.recap.eyebrow}</span>
-                <h2 id="review-title">{en.recap.title}</h2>
-              </div>
-              <button
-                className="icon-button"
-                onClick={() => setJoinReviewOpen(false)}
-                aria-label={en.action.closeRecap}
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <p className="review-intro">{en.recap.intro}</p>
-            {reviewItems.length ? (
-              reviewItems.slice(-2).map((item, index) => (
-                <div className="review-item" key={`${item.improved}-${index}`}>
-                  <span className="eyebrow">{en.recap.naturalWay}</span>
-                  <p className="review-original">{item.original}</p>
-                  <p className="review-improved">{item.improved}</p>
-                  {item.tip && <small>{item.tip}</small>}
-                </div>
-              ))
-            ) : (
-              <div className="empty-review">
-                <Sparkles size={20} />
-                <p>{en.recap.empty}</p>
-              </div>
-            )}
-            {reviewItems.at(-1)?.newExpression && (
-              <div className="expression-card">
-                <span className="eyebrow">{en.recap.expression}</span>
-                <strong>{reviewItems.at(-1)?.newExpression}</strong>
-                <p>{reviewItems.at(-1)?.expressionMeaning}</p>
-              </div>
-            )}
-            <button
-              className="modal-done"
-              onClick={() => setJoinReviewOpen(false)}
-            >
-              {en.action.backConversation}
-            </button>
-          </section>
-        </div>
+        <ConversationReviewModal
+          items={reviewItems}
+          speakingSeconds={joinSpeakingSeconds}
+          responseCount={turns.filter((turn) => turn.you).length}
+          onClose={() => setJoinReviewOpen(false)}
+        />
       )}
     </div>
   );

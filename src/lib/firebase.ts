@@ -11,6 +11,7 @@ import {
   Schema,
 } from "firebase/ai";
 import { en } from "../content/locales/en";
+import { aiConfig } from "../content/config";
 
 const env = import.meta.env;
 const config = {
@@ -29,8 +30,9 @@ let appCheckReady = false;
 if (app && env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
   if (env.DEV && env.VITE_FIREBASE_APPCHECK_DEBUG === "true")
     (
-      self as typeof self & { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean }
-    ).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+      self as typeof self & { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string }
+    ).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN || true;
   initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(
       env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY,
@@ -54,13 +56,17 @@ function createModel(mode: InferenceModeName, responseSchema?: Schema) {
         : InferenceMode.PREFER_ON_DEVICE;
   return getGenerativeModel(ai, {
     mode: selectedMode,
-    inCloudParams: { model: "gemini-3.5-flash-lite" },
-    generationConfig: {
-      responseMimeType: "application/json",
-      ...(responseSchema ? { responseSchema } : {}),
-      temperature: 0.45,
-      maxOutputTokens: 350,
+    inCloudParams: {
+      model: env.VITE_FIREBASE_AI_MODEL || aiConfig.defaultCloudModel,
+      generationConfig: {
+        responseMimeType: "application/json",
+        ...(responseSchema ? { responseSchema } : {}),
+        maxOutputTokens: aiConfig.maxOutputTokens,
+      },
     },
+    ...(responseSchema
+      ? { onDeviceParams: { promptOptions: { responseConstraint: responseSchema } } }
+      : {}),
   });
 }
 

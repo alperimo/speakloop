@@ -2,6 +2,8 @@
 
 Use this as a working draft for the #BuildHybridAI 2026 Devpost entry. The app is a web project; its Firebase-backed AI path must be configured and demonstrated before submitting.
 
+**Deadline:** November 30, 2026 at 2:00 PM PST (11:00 PM in Berlin). The official Devpost page currently shows this deadline. Confirm its live status before submitting: [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/).
+
 ## Devpost fields
 
 **Project name**
@@ -15,6 +17,18 @@ Turn your doomscrolling into speaking practice.
 **Platform**
 
 Web (Chrome)
+
+**Hosted app URL**
+
+`https://speakloop.web.app` (deployed and responding)
+
+**Public code repository**
+
+Add the public GitHub or GitLab URL after publishing the repository.
+
+**Demo video**
+
+Add the public YouTube URL after recording an English demo under three minutes.
 
 **Short description**
 
@@ -30,8 +44,8 @@ The product is designed around one simple loop: scroll, speak, repeat. It avoids
 
 **How to use it**
 
-1. Open the hosted app in Chrome and choose a speaking level in Settings.
-2. Scroll the feed. The active YouTube clip plays; the next clip starts when it becomes active.
+1. Open the hosted app in Chrome. Auto is selected by default; Settings also offers manual choices from A1 to C2.
+2. Start the first clip with a tap. After that, scrolling forward or back starts the active YouTube clip automatically with sound. Use the YouTube player controls to mute or unmute it.
 3. Tap the microphone, allow microphone access, and speak. The timer starts only after speech recognition starts. During speaking, the video keeps playing at reduced volume.
 4. For Describe, Opinions, and Respond, review one compact suggestion. In Join In, continue the conversation with the friends and review useful language at the end.
 
@@ -53,18 +67,21 @@ Only narrate the on-device path if the recording actually runs on a supported de
 
 ## Submission readiness checklist
 
-- [ ] Add Firebase web app configuration and the App Check reCAPTCHA v3 site key to local `.env.local`.
-- [ ] Allowlist the local App Check debug token in Firebase Console for development. Do not commit or submit it.
-- [ ] Confirm Firebase AI Logic requests succeed with App Check enforced; verify hybrid/on-device and cloud paths on supported setups.
-- [ ] Build the production app and deploy it to Firebase Hosting (or another public host) with production App Check configured.
-- [ ] Create a public GitHub or GitLab repository with this source and the Apache-2.0 license. Never publish `.env.local` or debug tokens.
-- [ ] Record and upload the demo video publicly to YouTube; paste its link into Devpost.
-- [ ] Paste the public app URL, repository URL, video URL, and English description into the Devpost submission.
-- [ ] Check team eligibility and the full official rules before final submission.
+- [x] Firebase Web app configuration and the reCAPTCHA Enterprise site key are in the ignored local `.env.local`.
+- [x] A score-based reCAPTCHA Enterprise key for `speakloop.web.app` is registered with the Speakloop Web app in Firebase App Check.
+- [ ] Add the Codex in-app browser's local debug token to App Check if local AI requests are needed. The user's Chrome profile has its own token. Never commit either token.
+- [x] Firebase AI Logic with the Gemini Developer API returned a successful production Cloud mode response with App Check.
+- [ ] Verify and capture a successful on-device Gemini Nano response in a supported Chrome setup. The Smart mode fallback works through the cloud when local inference is unavailable.
+- [x] Production build deployed to Firebase Hosting; `https://speakloop.web.app` responds.
+- [ ] Publish a public GitHub or GitLab repository with the source, assets, setup instructions, and Apache-2.0 license. Exclude `.env.local` and debug tokens.
+- [ ] Record and upload a demo video publicly to YouTube, in English or with English subtitles, under three minutes.
+- [ ] Submit the public app URL, public repository URL, demo video URL, and English project description on Devpost.
+- [ ] Confirm team eligibility and official rules before final submission.
 
 ## Known demo limits to describe accurately
 
 - Join In is turn-based voice input plus generated text replies spoken through browser text-to-speech. It is not Gemini Live bidirectional audio streaming.
 - Browser speech recognition support and installed English voices vary by device. Some browsers process speech recognition remotely; Speakloop stores no raw audio.
-- The feed currently has two user-supplied Shorts and additional image-backed examples. See `CONTENT_PLAN.md` for the remaining 16 video slots. Join In does not need video links.
-- Firebase AI requests cannot run until the project and App Check values above are configured.
+- The feed contains 18 core YouTube Short prompts plus one extra breakfast clip. The previously used horizontal New York video was replaced with a vertical Short. See `CONTENT_PLAN.md`; Join In does not need video links.
+- Production Cloud mode has been verified with App Check. Local AI requests need the debug token for the specific browser profile and local origin.
+- Devpost requires a public, open source repository and a public YouTube demo video; hosted app URLs are strongly encouraged. Submission materials must be in English, and the project must be free to use. The on-device model path still needs a supported-device verification before the demo claims it.

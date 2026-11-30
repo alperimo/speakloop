@@ -1,10 +1,12 @@
-export const formatLabels = {
+import type { Format } from "../catalog";
+
+export const formatLabels: Record<Format | "all", string> = {
   all: "For you",
   describe: "Describe",
   react: "Opinions",
   respond: "Respond",
   join: "Join in",
-} as const;
+};
 
 export const en = {
   appName: "Speakloop",
@@ -18,6 +20,7 @@ export const en = {
   },
   action: {
     savePrompt: "Save prompt",
+    removeSavedPrompt: "Remove saved prompt",
     help: "Need a little help?",
     helpShort: "Help me",
     finishSpeaking: "Finish speaking",
@@ -35,6 +38,11 @@ export const en = {
     backConversation: "Back to the conversation",
     typePlaceholder: "Type what you said…",
     backToBeginning: "Back to the beginning ↑",
+    hidePrompt: "Hide prompt",
+    showPrompt: "Show prompt",
+  },
+  transcript: {
+    label: "Your words",
   },
   speech: {
     unsupported:
@@ -77,6 +85,8 @@ export const en = {
   preferences: {
     title: "Your preferences",
     level: "English level",
+    autoLevel: "Auto",
+    autoLevelDetail: (level: string) => `Adjusts as you speak · around ${level}`,
     feedback: "AI feedback",
     modes: [
       {
@@ -100,6 +110,9 @@ export const en = {
     eyebrow: "AFTER THE CHAT",
     title: "Conversation recap",
     intro: "A couple of useful things from your conversation.",
+    speakingTime: "Speaking time",
+    responses: "Your responses",
+    duration: (minutes: number, seconds: number) => `${minutes}m ${seconds}s`,
     naturalWay: "A MORE NATURAL WAY",
     expression: "AN EXPRESSION TO KEEP",
     empty: "Say something in the chat and your recap will appear here.",
