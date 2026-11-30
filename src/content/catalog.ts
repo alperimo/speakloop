@@ -206,14 +206,14 @@ export const challenges: Challenge[] = [
   {
     id: "describe-city",
     format: "describe",
-    level: "A2",
-    topic: "City life",
-    title: "What's happening here?",
-    prompt: "Describe what you see.",
+    level: "B1",
+    topic: "At home",
+    title: "What changed in this room?",
+    prompt: "Describe how the space feels now.",
     context:
-      "A lively city street at dusk, with people walking between tall buildings and warm lights.",
-    image: photos.street,
-    hint: "I can see…",
+      "A small room has been refreshed with a few thoughtful changes to make it feel brighter and more welcoming.",
+    image: photos.home,
+    hint: "It feels more… because…",
     duration: "0:15",
   },
   {
@@ -388,8 +388,8 @@ export const challenges: Challenge[] = [
     format: "react",
     level: "B1",
     topic: "City life",
-    title: "Could you live in a big city?",
-    prompt: "Tell us what you think.",
+    title: "Would you choose a big city or a smaller town?",
+    prompt: "Where would you rather live, and why?",
     context:
       "A busy city at night, full of bright lights, people and movement.",
     image: photos.city,

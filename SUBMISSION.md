@@ -39,15 +39,15 @@ The product is designed around one simple loop: scroll, speak, repeat. It avoids
 
 Record in English or add English subtitles. Show the actual app running in Chrome; keep the whole video under three minutes.
 
-| Time | Show | Narration |
-| --- | --- | --- |
-| 0:00–0:15 | Open the feed and scroll to a short | “Short video feeds invite us to watch. Speakloop gives each scroll a reason to speak.” |
-| 0:15–0:40 | Play a clip, tap the mic, speak, show compact feedback | “I can describe, react, or respond in my own words. The video keeps playing quietly while I speak.” |
-| 0:40–1:00 | Show the feedback mode/source and level setting | “Firebase AI Logic gives a brief, level-aware response. On supported Chrome devices, hybrid inference can use Gemini Nano locally and fall back to the cloud.” |
+| Time      | Show                                                                       | Narration                                                                                                                                                                           |
+| --------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00–0:15 | Open the feed and scroll to a short                                        | “Short video feeds invite us to watch. Speakloop gives each scroll a reason to speak.”                                                                                              |
+| 0:15–0:40 | Play a clip, tap the mic, speak, show compact feedback                     | “I can describe, react, or respond in my own words. The video keeps playing quietly while I speak.”                                                                                 |
+| 0:40–1:00 | Show the feedback mode/source and level setting                            | “Firebase AI Logic gives a brief, level-aware response. On supported Chrome devices, hybrid inference can use Gemini Nano locally and fall back to the cloud.”                      |
 | 1:00–1:35 | Enter Join In; let one friend speak, then answer and show transcript/reply | “Join In is a video-free group conversation. The friends’ replies are generated for this conversation, shown in the transcript, and spoken with distinct available browser voices.” |
-| 1:35–1:55 | Tap Help Me and show the three response options | “If I get stuck, I can ask for a phrase that is simple, more natural, or keeps the conversation going.” |
-| 1:55–2:15 | End and review; show one improvement and expression | “The conversation stays social. I can review a couple of useful improvements when I’m done.” |
-| 2:15–2:20 | Show Speakloop name and tagline | “Speakloop. Scroll. Speak. Repeat.” |
+| 1:35–1:55 | Tap Help Me and show the three response options                            | “If I get stuck, I can ask for a phrase that is simple, more natural, or keeps the conversation going.”                                                                             |
+| 1:55–2:15 | End and review; show one improvement and expression                        | “The conversation stays social. I can review a couple of useful improvements when I’m done.”                                                                                        |
+| 2:15–2:20 | Show Speakloop name and tagline                                            | “Speakloop. Scroll. Speak. Repeat.”                                                                                                                                                 |
 
 Only narrate the on-device path if the recording actually runs on a supported device and the response source confirms it. Only narrate the cloud fallback if that request has been verified too.
 
