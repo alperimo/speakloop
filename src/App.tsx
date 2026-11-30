@@ -51,6 +51,9 @@ type BrowserRecognition = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
+  processLocally?: boolean;
+  maxAlternatives?: number;
+  unspokenPunctuation?: boolean;
   onresult:
     | ((event: {
         resultIndex: number;
@@ -64,8 +67,15 @@ type BrowserRecognition = {
   stop: () => void;
 };
 type SpeechWindow = Window & {
-  SpeechRecognition?: new () => BrowserRecognition;
-  webkitSpeechRecognition?: new () => BrowserRecognition;
+  SpeechRecognition?: BrowserRecognitionConstructor;
+  webkitSpeechRecognition?: BrowserRecognitionConstructor;
+};
+type BrowserRecognitionConstructor = {
+  new (): BrowserRecognition;
+  available?: (options: {
+    langs: string[];
+    processLocally: boolean;
+  }) => Promise<string>;
 };
 
 const levelRank = (value: LearnerLevel) => learnerLevels.indexOf(value);
@@ -422,6 +432,8 @@ function App() {
     recognition.lang = learningConfig.speechRecognitionLanguage;
     recognition.interimResults = true;
     recognition.continuous = true;
+    recognition.maxAlternatives = 1;
+    recognition.unspokenPunctuation = false;
     recognition.onresult = (event) => {
       if (activeChallengeIdRef.current !== challenge.id) return;
       let words = "";
@@ -460,6 +472,34 @@ function App() {
     recognitionRef.current = recognition;
     recognitionChallengeIdRef.current = challenge.id;
     try {
+      if (
+        typeof SpeechRecognition.available === "function" &&
+        "processLocally" in recognition
+      ) {
+        try {
+          const localAvailability = await SpeechRecognition.available({
+            langs: [learningConfig.speechRecognitionLanguage],
+            processLocally: true,
+          });
+          if (
+            localAvailability === "available" &&
+            activeChallengeIdRef.current === challenge.id &&
+            permissionRequestId === permissionRequestIdRef.current
+          ) {
+            recognition.processLocally = true;
+          }
+        } catch {
+          // Keep the browser's normal recognizer when its local pack check fails.
+        }
+      }
+      if (
+        activeChallengeIdRef.current !== challenge.id ||
+        permissionRequestId !== permissionRequestIdRef.current
+      ) {
+        recognitionRef.current = null;
+        recognitionChallengeIdRef.current = null;
+        return;
+      }
       recognition.start();
     } catch {
       recognitionRef.current = null;
