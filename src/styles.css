@@ -560,6 +560,28 @@ textarea:focus-visible {
   font-size: 11px;
   min-height: 16px;
 }
+.live-transcript {
+  width: min(100%, 560px);
+  margin: 14px auto 0;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--lime) 28%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
+  animation: appear 0.18s ease;
+}
+.live-transcript span {
+  color: var(--lime);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.live-transcript p {
+  margin: 4px 0 0;
+  color: var(--ink, #f5f5f5);
+  font-size: 13px;
+  line-height: 1.45;
+}
 .mic-message {
   max-width: 360px;
   margin: 8px auto 0;
@@ -731,6 +753,13 @@ textarea:focus-visible {
   animation: appear 0.28s ease;
   box-shadow: 0 -8px 32px #0005;
 }
+.challenge-card:has(.feedback-sheet) .practice-controls,
+.challenge-card:has(.feedback-sheet) .mic-caption,
+.challenge-card:has(.feedback-sheet) .model-status,
+.challenge-card:has(.feedback-sheet) .live-transcript,
+.challenge-card:has(.feedback-sheet) .hint-card {
+  display: none;
+}
 @keyframes appear {
   from {
     opacity: 0;
@@ -773,6 +802,25 @@ textarea:focus-visible {
   line-height: 1.45;
   margin: 7px 0 0;
   color: #f4f4f4;
+}
+.original-sentence {
+  margin: 7px 0 11px;
+  color: #c4c4c4;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.original-sentence del {
+  color: #f08080;
+  text-decoration-thickness: 1.5px;
+}
+.improved-sentence ins {
+  color: var(--lime);
+  text-decoration: none;
+  font-weight: 600;
+}
+.improved-label {
+  display: block;
+  margin-top: 2px;
 }
 .quick-tip {
   margin: 8px 0 0;
@@ -2345,6 +2393,15 @@ body {
 .app-shell[data-theme="light"] .improved-sentence,
 .app-shell[data-theme="light"] .expression-inline strong {
   color: #22231f;
+}
+.app-shell[data-theme="light"] .original-sentence {
+  color: #666760;
+}
+.app-shell[data-theme="light"] .original-sentence del {
+  color: #bd4343;
+}
+.app-shell[data-theme="light"] .improved-sentence ins {
+  color: #426816;
 }
 .app-shell[data-theme="light"] .quick-tip {
   color: #50514b;

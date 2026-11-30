@@ -485,7 +485,10 @@ function App() {
         })),
       });
       if (activeChallengeIdRef.current !== challenge.id) return;
-      setFeedback(result.feedback);
+      setFeedback({
+        ...result.feedback,
+        original: spokenText,
+      });
       setFeedbackSource(result.source);
       answeredChallengeIdsRef.current.add(challenge.id);
       skipStreakRef.current = 0;
@@ -886,6 +889,14 @@ function App() {
                         }
                       />
                     )}
+                    {challenge.format !== "join" &&
+                      recordingId === challenge.id &&
+                      transcript.trim() && (
+                        <div className="live-transcript" aria-live="polite">
+                          <span>{en.transcript.you}</span>
+                          <p>{transcript}</p>
+                        </div>
+                      )}
                     <div className="practice-controls">
                       <button
                         className="hint-button"

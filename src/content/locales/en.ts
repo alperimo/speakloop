@@ -43,6 +43,7 @@ export const en = {
   },
   transcript: {
     label: "Your words",
+    you: "You",
   },
   speech: {
     unsupported:
@@ -119,6 +120,8 @@ export const en = {
   },
   feedback: {
     encouragement: "Nice work!",
+    youSaid: "YOU SAID",
+    tryThis: "TRY THIS",
     betterWay: "A BETTER WAY TO SAY IT",
     newExpression: "NEW EXPRESSION",
     onDevice: "On your device",
