@@ -122,8 +122,8 @@ function App() {
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const [feedCycles, setFeedCycles] = useState(1);
-  const [collapsedPromptIndexes, setCollapsedPromptIndexes] = useState(
-    () => new Set<number>(),
+  const [collapsedPromptIds, setCollapsedPromptIds] = useState(
+    () => new Set<string>(),
   );
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [requestingMicId, setRequestingMicId] = useState<string | null>(null);
@@ -733,7 +733,9 @@ function App() {
           >
             {feedChallenges.map((challenge, index) => {
               const isActive = index === activeIndex;
-              const isPromptCollapsed = collapsedPromptIndexes.has(index);
+              const isPromptCollapsed =
+                challenge.format !== "join" &&
+                collapsedPromptIds.has(challenge.id);
               const videoSrc =
                 challenge.format !== "join" && challenge.videoUrl && isActive
                   ? getYoutubeEmbedUrl(
@@ -826,10 +828,11 @@ function App() {
                                 : en.action.hidePrompt
                             }
                             onClick={() =>
-                              setCollapsedPromptIndexes((current) => {
+                              setCollapsedPromptIds((current) => {
                                 const next = new Set(current);
-                                if (next.has(index)) next.delete(index);
-                                else next.add(index);
+                                if (next.has(challenge.id))
+                                  next.delete(challenge.id);
+                                else next.add(challenge.id);
                                 return next;
                               })
                             }
