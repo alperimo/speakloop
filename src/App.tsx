@@ -733,6 +733,7 @@ function App() {
           >
             {feedChallenges.map((challenge, index) => {
               const isActive = index === activeIndex;
+              const isPromptCollapsed = collapsedPromptIndexes.has(index);
               const videoSrc =
                 challenge.format !== "join" && challenge.videoUrl && isActive
                   ? getYoutubeEmbedUrl(
@@ -811,6 +812,37 @@ function App() {
                             }
                           />
                         </button>
+                        {challenge.format !== "join" && (
+                          <button
+                            className="prompt-toggle"
+                            aria-label={
+                              isPromptCollapsed
+                                ? en.action.showPrompt
+                                : en.action.hidePrompt
+                            }
+                            aria-expanded={!isPromptCollapsed}
+                            aria-controls={`prompt-copy-${index}`}
+                            title={
+                              isPromptCollapsed
+                                ? en.action.showPrompt
+                                : en.action.hidePrompt
+                            }
+                            onClick={() =>
+                              setCollapsedPromptIndexes((current) => {
+                                const next = new Set(current);
+                                if (next.has(index)) next.delete(index);
+                                else next.add(index);
+                                return next;
+                              })
+                            }
+                          >
+                            {isPromptCollapsed ? (
+                              <ChevronUp size={16} />
+                            ) : (
+                              <ChevronDown size={16} />
+                            )}
+                          </button>
+                        )}
                       </div>
                     </div>
                     <div className="media-caption">
@@ -820,8 +852,9 @@ function App() {
                   <div className="challenge-content">
                     <div className="challenge-heading">
                       <div
+                        id={`prompt-copy-${index}`}
                         className={
-                          collapsedPromptIndexes.has(index)
+                          isPromptCollapsed
                             ? "prompt-copy prompt-copy-hidden"
                             : "prompt-copy"
                         }
@@ -838,36 +871,6 @@ function App() {
                           <p>{challenge.prompt}</p>
                         )}
                       </div>
-                      {challenge.format !== "join" && (
-                        <button
-                          className="prompt-toggle"
-                          aria-label={
-                            collapsedPromptIndexes.has(index)
-                              ? en.action.showPrompt
-                              : en.action.hidePrompt
-                          }
-                          aria-expanded={!collapsedPromptIndexes.has(index)}
-                          title={
-                            collapsedPromptIndexes.has(index)
-                              ? en.action.showPrompt
-                              : en.action.hidePrompt
-                          }
-                          onClick={() =>
-                            setCollapsedPromptIndexes((current) => {
-                              const next = new Set(current);
-                              if (next.has(index)) next.delete(index);
-                              else next.add(index);
-                              return next;
-                            })
-                          }
-                        >
-                          {collapsedPromptIndexes.has(index) ? (
-                            <ChevronUp size={18} />
-                          ) : (
-                            <ChevronDown size={18} />
-                          )}
-                        </button>
-                      )}
                     </div>
                     {challenge.format === "join" && (
                       <JoinConversation

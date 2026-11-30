@@ -2416,6 +2416,14 @@ body {
 .app-shell[data-theme="light"] .prompt-toggle:focus-visible::before {
   background: #ffffff;
 }
+.media-actions {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.prompt-toggle {
+  margin: 0;
+}
 @media (max-width: 760px) {
   .challenge-content:has(.prompt-copy-hidden) {
     padding-top: 7px;
