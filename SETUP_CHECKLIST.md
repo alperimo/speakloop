@@ -13,6 +13,9 @@ This is the shared checklist for the few things that need your account, a decisi
 - [x] AI monitoring is optional; it is not required for the successful test request.
 - [x] Firebase Hosting at `https://speakloop.web.app` loads.
 - [x] Production Cloud mode completed a Firebase AI Logic Join In suggestion request after App Check was corrected.
+- [ ] Before inviting a broad public audience, verify the project is still on Spark with no Cloud Billing account attached, then lower Firebase AI Logic API's **Generate content requests per user per region per minute** quota from its 100 RPM default (suggested starting point: 10 RPM). This is a burst limit, not a daily user limit.
+- [ ] If adding individual daily allowances or attaching billing later, add Firebase Authentication and enforce per-account limits on a trusted server. There is no sign-in or daily AI cap in the current app. A Google sign-in button alone is not rate limiting.
+- [ ] Optional replay hardening: enable limited-use App Check tokens in the web SDK and then enforce Replay protection for Firebase AI Logic in App Check. Do not enforce Replay protection until the client is deployed with limited-use tokens.
 
 You do **not** need to create or send a Gemini API key. Firebase AI Logic uses the Firebase project. Never share a service-account file, private key, reCAPTCHA secret, or App Check debug token. The reCAPTCHA Enterprise site key is the only new key the app needs from you.
 
