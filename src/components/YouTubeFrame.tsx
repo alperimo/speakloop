@@ -100,6 +100,10 @@ export function YouTubeFrame({
     setEnded(false);
   }
 
+  function videoHasEnded(player: YouTubePlayer) {
+    return endedRef.current || player.getPlayerState() === 0;
+  }
+
   function fadeVolume(player: YouTubePlayer, from: number, to: number) {
     if (fadeTimerRef.current !== null)
       window.clearInterval(fadeTimerRef.current);
@@ -142,7 +146,7 @@ export function YouTubeFrame({
     duckedRef.current = ducked;
     if (playerRef.current) {
       syncVolume(playerRef.current, ducked);
-      if (justStartedSpeaking && endedRef.current)
+      if (justStartedSpeaking && videoHasEnded(playerRef.current))
         replayVideo(playerRef.current);
     }
   }, [ducked]);
@@ -161,7 +165,7 @@ export function YouTubeFrame({
               }
               playerRef.current = event.target;
               syncVolume(event.target, duckedRef.current);
-              if (duckedRef.current && endedRef.current)
+              if (duckedRef.current && videoHasEnded(event.target))
                 replayVideo(event.target);
             },
             onStateChange: (event) => {
